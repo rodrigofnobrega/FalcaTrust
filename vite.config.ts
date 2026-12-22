@@ -23,6 +23,8 @@ function precache(): Plugin {
 }
 
 export default defineConfig({
+  // Relativo porque o GitHub Pages serve o app em /FalcaTrust/, não na raiz.
+  base: './',
   plugins: [react(), tailwindcss(), precache()],
   build: {
     rolldownOptions: {
