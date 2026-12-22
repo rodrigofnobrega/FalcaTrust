@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <path fill="#14532d" d="M0 0h512v512H0z" />
-  <path fill="#fff" d="M168 128h184v56H232v52h96v56h-96v92h-64z" />
-  <circle cx="328" cy="352" r="32" fill="#facc15" />
+  <!-- Desenhado em uma grade de 32, que equivale a 1 px no favicon de 16 px. -->
+  <rect width="512" height="512" rx="112" fill="#a62eba" />
+  <path fill="#fff" d="M116 128H256V224H192V288H300A20 20 0 0 1 320 308V364A20 20 0 0 1 300 384H192V428A20 20 0 0 1 172 448H116A20 20 0 0 1 96 428V148A20 20 0 0 1 116 128Z" />
+  <rect x="320" y="64" width="96" height="96" rx="20" fill="#fff" />
 </svg>
