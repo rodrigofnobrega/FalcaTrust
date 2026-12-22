@@ -1,1 +1,205 @@
 @import "tailwindcss";
+
+@font-face {
+  font-family: Figtree;
+  src: url("./figtree.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+/* Os valores e o uso de cada token estão no DESIGN.md. */
+@theme static {
+  --color-primaria: #A62EBA;
+  --color-primaria-forte: #8F249F;
+  --color-ativo: light-dark(#A62EBA, #DE92EC);
+  --color-selecao: light-dark(#F8E9FB, #43204B);
+  --color-saida: light-dark(#C4152B, #FF8A91);
+  --color-entrada: light-dark(#0B6B3A, #62D498);
+  --color-perigo: #C4152B;
+  --color-perigo-forte: #A31023;
+  --color-fundo: light-dark(#FFFFFF, #151017);
+  --color-superficie: light-dark(#F4F0F5, #1F1822);
+  --color-elevado: light-dark(#FFFFFF, #2B212F);
+  --color-marcador: light-dark(#FFFFFF, #4A3A4F);
+  --color-divisao: light-dark(#E6DFE8, #3D3141);
+  --color-controle: light-dark(#877B8C, #857689);
+  --color-texto: light-dark(#1F1A21, #F5F0F6);
+  --color-apoio: light-dark(#665C69, #B9ADBD);
+
+  --font-sans: Figtree, system-ui, sans-serif;
+  --text-total: 46px;
+  --text-total--line-height: 1.15;
+  --text-total--letter-spacing: -0.03em;
+  --text-total--font-weight: 700;
+  --text-titulo: 28px;
+  --text-titulo--line-height: 1.2;
+  --text-titulo--letter-spacing: -0.02em;
+  --text-titulo--font-weight: 700;
+  --text-secao: 20px;
+  --text-secao--line-height: 1.25;
+  --text-secao--font-weight: 700;
+  --text-corpo: 16px;
+  --text-corpo--line-height: 1.4;
+  --text-rotulo: 14px;
+  --text-rotulo--line-height: 1.4;
+
+  --radius-interno: 10px;
+  --radius-base: 12px;
+  --radius-folha: 20px;
+  --radius-pilula: 28px;
+
+  --shadow-elevado: 0 8px 28px light-dark(rgb(31 26 33 / 0.16), rgb(0 0 0 / 0.5));
+
+  --ease-entrada: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-saida: cubic-bezier(0.4, 0, 1, 1);
+  --ease-troca: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+:root {
+  color-scheme: light dark;
+  --tempo-toque: 120ms;
+  --tempo-estado: 200ms;
+  --tempo-tela: 320ms;
+  --tempo-valor: 480ms;
+}
+
+@layer base {
+  body {
+    @apply bg-fundo text-corpo text-texto tabular-nums;
+    accent-color: var(--color-primaria);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ativo);
+    outline-offset: 2px;
+  }
+
+  /* `--fora` é a posição de onde o diálogo entra e para onde ele sai. */
+  dialog {
+    opacity: 0;
+    transform: var(--fora);
+    transition-property: opacity, transform, overlay, display;
+    transition-behavior: allow-discrete;
+    transition-duration: var(--tempo-estado);
+    transition-timing-function: var(--ease-saida);
+  }
+
+  dialog::backdrop {
+    background: rgb(21 16 23 / 0.5);
+    opacity: 0;
+    transition-property: opacity, overlay, display;
+    transition-behavior: allow-discrete;
+    transition-duration: var(--tempo-estado);
+    transition-timing-function: var(--ease-troca);
+  }
+
+  dialog[open] {
+    opacity: 1;
+    transform: none;
+    transition-duration: var(--tempo-tela);
+    transition-timing-function: var(--ease-entrada);
+  }
+
+  dialog[open]::backdrop {
+    opacity: 1;
+  }
+
+  @starting-style {
+    dialog[open] {
+      opacity: 0;
+      transform: var(--fora);
+    }
+
+    dialog[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  select {
+    align-items: center;
+    appearance: none;
+  }
+
+  /* Sem suporte, a lista aberta é a do próprio sistema. */
+  @supports (appearance: base-select) {
+    select,
+    ::picker(select) {
+      appearance: base-select;
+    }
+
+    select::picker-icon {
+      display: none;
+    }
+
+    ::picker(select) {
+      /* Abre para baixo sempre que couber, em vez de ir para o lado mais espaçoso. */
+      position-try-order: normal;
+      margin-block: 6px;
+      padding: 4px;
+      width: anchor-size(width);
+      max-height: 280px;
+      border: 1px solid var(--color-divisao);
+      border-radius: var(--radius-base);
+      background: var(--color-elevado);
+      box-shadow: var(--shadow-elevado);
+      opacity: 0;
+      transition-property: opacity, overlay, display;
+      transition-behavior: allow-discrete;
+      transition-duration: var(--tempo-toque);
+      transition-timing-function: var(--ease-saida);
+    }
+
+    select:open::picker(select) {
+      opacity: 1;
+      transition-duration: var(--tempo-estado);
+      transition-timing-function: var(--ease-entrada);
+    }
+
+    @starting-style {
+      select:open::picker(select) {
+        opacity: 0;
+      }
+    }
+
+    option {
+      min-height: 44px;
+      padding-inline: 12px;
+      border-radius: var(--radius-interno);
+      color: var(--color-texto);
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    option:hover,
+    option:focus-visible {
+      background: var(--color-superficie);
+    }
+
+    option:focus-visible {
+      outline-offset: -2px;
+    }
+
+    option:checked {
+      color: var(--color-ativo);
+      font-weight: 600;
+    }
+
+    option::checkmark {
+      content: "";
+      order: 1;
+      flex: none;
+      margin-inline-start: auto;
+      width: 20px;
+      height: 20px;
+      background: currentColor;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E");
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    dialog {
+      --fora: none !important;
+    }
+  }
+}
