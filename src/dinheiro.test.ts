@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { formatarReais, lerReais } from './dinheiro'
+import { formatarReais, lerDigitacao, lerReais } from './dinheiro'
 
 test.each([
   [0, 'R$ 0,00'],
@@ -31,4 +31,15 @@ test.each(['', 'abc', '10.50', '1.23,00', '1,234', '-5', '10,', '999999999999999
 
 test('lê de volta o que formatou', () => {
   expect(lerReais(formatarReais(123456))).toBe(123456)
+})
+
+test.each([
+  ['', 0],
+  ['R$ 0,00', 0],
+  ['R$ 0,005', 5],
+  ['R$ 0,0', 0],
+  ['R$ 1,999', 1999],
+  ['R$ 999.999.999,991', 99999999999],
+])('lê a digitação "%s" como %i centavos', (texto, esperado) => {
+  expect(lerDigitacao(texto)).toBe(esperado)
 })
