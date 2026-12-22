@@ -21,12 +21,12 @@
       <div class="segmentado" id="recorte" aria-label="Período">
         <button data-v="dia">Dia</button><button data-v="semana">Semana</button><button data-v="mes">Mês</button><button data-v="ano">Ano</button>
       </div>
-      <p class="sumiram">Sumiram com <span id="seta-total"></span></p>
+      <p class="rotulo-total" id="rotulo-saldo"></p>
       <p class="so-leitor" id="total-lido"></p>
-      <p class="total" aria-hidden="true"><span id="prefixo"></span><span id="algarismos"></span></p>
-      <dl class="saldo">
+      <p class="total" aria-hidden="true"><span>R$&nbsp;</span><span id="algarismos"></span></p>
+      <dl class="movimento">
         <div><dt>Entrou</dt><dd id="entrou"></dd></div>
-        <div><dt id="rotulo-saldo"></dt><dd id="sobrou"></dd></div>
+        <div><dt>Sumiram com</dt><dd id="sumiram"></dd></div>
       </dl>
       <div id="graficos">
         <h2>Os suspeitos</h2>

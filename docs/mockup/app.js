@@ -575,24 +575,25 @@ function desenhaResumo() {
   const noPeriodo = lancamentos.filter((l) => l.data >= inicio && l.data <= fim)
   const saidas = noPeriodo.filter((l) => l.tipo === 'saida')
   const entrou = soma(noPeriodo.filter((l) => l.tipo === 'entrada'))
-  const total = soma(saidas)
-  const saldo = entrou - total
+  const sumiu = soma(saidas)
+  const saldo = entrou - sumiu
+  const rotulo = saldo < 0 ? 'Faltou' : 'Sobrou'
+  const movimento = (tipo, valor) => (valor ? icone(tipo, 18) + comSinal(tipo, valor) : formataReais(0))
 
   $('#periodo').textContent = periodo.rotulo
-  $('#seta-total').innerHTML = total ? icone('saida', 18) : ''
-  $('.total').classList.toggle('longo', total >= 1_000_000)
-  $('.total').classList.toggle('zerado', !total)
-  $('#prefixo').textContent = total ? '−R$\u00a0' : 'R$\u00a0'
-  $('#total-lido').textContent = `Saída: ${formataReais(total)}`
-  rolaAlgarismos($('#algarismos'), total)
+  $('#rotulo-saldo').textContent = rotulo
+  $('.total').classList.toggle('longo', Math.abs(saldo) >= 1_000_000)
+  $('.total').classList.toggle('negativo', saldo < 0)
+  $('#total-lido').textContent = formataReais(Math.abs(saldo))
+  rolaAlgarismos($('#algarismos'), Math.abs(saldo))
   $('#entrou').className = entrou ? 'entrada' : ''
-  $('#entrou').innerHTML = entrou ? icone('entrada', 18) + comSinal('entrada', entrou) : formataReais(0)
-  $('#rotulo-saldo').textContent = saldo < 0 ? 'Faltou' : 'Sobrou'
-  $('#sobrou').textContent = formataReais(Math.abs(saldo))
+  $('#entrou').innerHTML = movimento('entrada', entrou)
+  $('#sumiram').className = sumiu ? 'saida' : ''
+  $('#sumiram').innerHTML = movimento('saida', sumiu)
 
-  $('#graficos').hidden = !total
-  $('#resumo-vazio').innerHTML = total ? '' : vazioDoResumo()
-  if (!total) return
+  $('#graficos').hidden = !sumiu
+  $('#resumo-vazio').innerHTML = sumiu ? '' : vazioDoResumo()
+  if (!sumiu) return
   desenhaBarras(saidas)
   desenhaEvolucao(saidas, periodo)
 }

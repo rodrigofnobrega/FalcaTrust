@@ -109,7 +109,7 @@ components:
 
 ## Overview
 
-Interface clara e familiar, com muito respiro. O total gasto é o maior elemento da tela, e o resto explica esse número. A régua de acabamento é o Apple Wallet e o app Saúde: hierarquia evidente, gráficos simples por período e nenhum enfeite.
+Interface clara e familiar, com muito respiro. O saldo do período é o maior elemento da tela, e o resto explica esse número. A régua de acabamento é o Apple Wallet e o app Saúde: hierarquia evidente, gráficos simples por período e nenhum enfeite.
 
 A personalidade vem do texto e do movimento. O visual não pode lembrar banco, planilha, algo infantil nem um painel cheio de cartões e gradientes.
 
@@ -207,6 +207,8 @@ Neutros com um leve tom de roxo e uma única cor de marca. As proporções abaix
 
 **Regra da saída.** Saída sempre tem vermelho, sinal de menos e seta para cima. Entrada sempre tem verde, sinal de mais e seta para baixo. Leitores de tela ouvem "Saída" ou "Entrada".
 
+**Regra do saldo.** Saldo positivo ou zerado usa `texto` e o rótulo "Sobrou". Saldo negativo usa `saida` e o rótulo "Faltou", sem seta nem sinal, porque não é uma saída.
+
 **Regra do erro.** Erro usa o mesmo vermelho da saída, mas sempre com ícone de alerta, mensagem e contorno de 2 px no campo. Nunca usa seta nem sinal.
 
 **Regra dos gráficos.** Os gráficos usam só `primaria`. Cada categoria aparece com nome e valor ao lado da barra, então a cor não precisa identificá-la.
@@ -215,7 +217,7 @@ Neutros com um leve tom de roxo e uma única cor de marca. As proporções abaix
 
 Figtree em tudo, nos pesos 400, 500, 600 e 700. Os arquivos da fonte vão no build, importados pelo CSS, para funcionar sem internet.
 
-- **Total** (46/700): total gasto do período. Cai para 40 px a partir de R$ 10.000,00, para caber em 360 px.
+- **Total** (46/700): saldo do período. Cai para 40 px a partir de R$ 10.000,00, para caber em 360 px.
 - **Título** (28/700): nome da tela e campo de valor.
 - **Seção** (20/700): títulos dentro da tela e dos diálogos.
 - **Corpo** (16/400): textos e listas. Valores em 600.

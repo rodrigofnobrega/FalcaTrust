@@ -39,9 +39,13 @@ flowchart LR
 
 ### Resumo
 
-| Mês | Vazio | Tema escuro |
-|---|---|---|
-| <img src="capturas/resumo.png" width="240" alt="Resumo do mês com total gasto, entradas, saldo e gráficos"> | <img src="capturas/resumo-vazio.png" width="240" alt="Resumo sem nenhum lançamento"> | <img src="capturas/resumo-escuro.png" width="240" alt="Resumo do mês no tema escuro"> |
+| Mês | Saldo negativo |
+|---|---|
+| <img src="capturas/resumo.png" width="240" alt="Resumo do mês com o que sobrou em destaque, entradas, saídas e gráficos"> | <img src="capturas/resumo-semana.png" width="240" alt="Resumo da semana em que faltou dinheiro, com o valor em vermelho"> |
+
+| Vazio | Tema escuro |
+|---|---|
+| <img src="capturas/resumo-vazio.png" width="240" alt="Resumo sem nenhum lançamento"> | <img src="capturas/resumo-escuro.png" width="240" alt="Resumo do mês no tema escuro"> |
 
 Tocar no nome do período abre o seletor da aba atual:
 
@@ -94,7 +98,7 @@ Tocar no nome do período abre o seletor da aba atual:
 ## Decisões para aprovar
 
 - **Título do calendário:** tocar nele sobe de dias para meses e de meses para anos. Assim, qualquer data fica a poucos toques, também no formulário de lançamento.
-- **Saldo:** o rótulo é "Sobrou" quando o saldo é positivo e "Faltou" quando é negativo, sem sinal de menos.
+- **Destaque do Resumo:** o número grande é o que sobrou no período (entradas menos saídas). Quando o saldo é negativo, o rótulo vira "Faltou" e o valor fica vermelho, sem sinal de menos.
 - **Repetir todo mês** aparece só em lançamentos novos. Um lançamento salvo não guarda de qual recorrência veio, então ligar a opção na edição poderia criar uma recorrência repetida.
 - **Recorrências** são criadas pelo formulário de lançamento. Em Ajustes, só é possível editar e excluir.
 - **Folha no tema escuro:** ganhou um contorno em `divisao`, porque o fundo escurecido fica quase da mesma cor. O `DESIGN.md` ainda não prevê isso.

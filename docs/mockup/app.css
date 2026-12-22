@@ -187,11 +187,9 @@ main {
 @media (hover: hover) { .titulo:hover { background: var(--superficie); } }
 .titulo svg { color: var(--apoio); transition: transform var(--tempo-estado) var(--ease-entrada); }
 .titulo[aria-expanded='true'] svg { transform: rotate(180deg); }
-.sumiram { display: flex; align-items: center; gap: 6px; color: var(--apoio); margin-top: 28px; }
-.sumiram svg { color: var(--saida); }
+.rotulo-total { color: var(--apoio); margin-top: 28px; }
 .total {
   display: flex;
-  color: var(--saida);
   font-size: 46px;
   font-weight: 700;
   letter-spacing: -0.03em;
@@ -199,7 +197,7 @@ main {
   white-space: nowrap;
 }
 .total.longo { font-size: 40px; }
-.total.zerado { color: var(--texto); }
+.total.negativo { color: var(--saida); }
 #algarismos { display: flex; }
 .algarismo { display: inline-block; height: 1.15em; overflow: hidden; }
 .algarismo > span {
@@ -209,9 +207,9 @@ main {
   transition-delay: calc(var(--k) * 18ms);
 }
 .algarismo i { display: block; font-style: normal; height: 1.15em; }
-.saldo { display: flex; gap: 28px; margin-top: 16px; }
-.saldo dt { font-size: 14px; color: var(--apoio); }
-.saldo dd { font-weight: 600; display: flex; align-items: center; gap: 4px; }
+.movimento { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 16px; }
+.movimento dt { font-size: 14px; color: var(--apoio); }
+.movimento dd { font-weight: 600; display: flex; align-items: center; gap: 4px; }
 .entrada { color: var(--entrada); }
 .saida { color: var(--saida); }
 

@@ -57,7 +57,7 @@ Não há logo nem dados reais. O ícone do app (`public/icone.svg`) é provisór
 
 ## Product Principles
 
-1. O total gasto vem primeiro; o resto explica esse número.
+1. O quanto sobrou vem primeiro; o resto explica esse número.
 2. Lançar vários gastos seguidos não pode cansar.
 3. O humor está nas palavras e nunca atrapalha ler um valor ou corrigir um erro.
 4. Nada depende só da cor para ser entendido.
