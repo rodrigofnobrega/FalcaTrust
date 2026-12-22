@@ -35,6 +35,7 @@ Extremamente simples e só da pessoa: sem login, sem servidor, com os dados guar
 
 ## Capabilities and Constraints
 
+- Saldo da conta, informado pela pessoa e atualizado pelos lançamentos.
 - Lançamentos, categorias, recorrências mensais, filtros, gráficos e backup em JSON.
 - Interface em português, moeda em real (R$), valores em centavos inteiros.
 - Telas a partir de 360 px.
@@ -57,7 +58,7 @@ O ícone do app (`public/icone.svg`) é um F com um pedaço sumindo na diagonal,
 
 ## Product Principles
 
-1. O total gasto vem primeiro; o resto explica esse número.
+1. O quanto há na conta vem primeiro; o resto explica para onde o dinheiro foi.
 2. Lançar vários gastos seguidos não pode cansar.
 3. O humor está nas palavras e nunca atrapalha ler um valor ou corrigir um erro.
 4. Nada depende só da cor para ser entendido.

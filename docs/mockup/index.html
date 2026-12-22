@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>FalcaTrust: mockup das telas</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="app.css">
+  <style>
+    html { background: var(--superficie); }
+    .mesa { display: grid; grid-template-columns: minmax(0, 420px) 360px; justify-content: center; gap: 32px 64px; padding: 32px 20px; }
+    .quadro { position: sticky; top: 32px; align-self: start; }
+    iframe { display: block; width: 360px; height: min(760px, calc(100dvh - 64px)); border: 0; border-radius: 20px; box-shadow: var(--sombra-elevado); }
+    .grupo { display: flex; flex-wrap: wrap; gap: 8px; }
+    .grupo a { min-height: 44px; padding: 0 14px; border-radius: var(--raio-base); background: var(--fundo); color: inherit; text-decoration: none; display: flex; align-items: center; transition: background-color var(--tempo-toque) var(--ease-troca); }
+    .grupo a:hover { background: var(--selecao); }
+    .guia h2 { margin-top: 24px; }
+    .guia > p { margin-top: 8px; }
+    .guia > p a { color: var(--ativo); text-underline-offset: 3px; }
+    @media (max-width: 860px) {
+      .mesa { grid-template-columns: minmax(0, 360px); }
+      .quadro { position: static; order: -1; margin-inline: -20px; justify-self: center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="mesa">
+    <div class="guia">
+      <h1>Mockup das telas</h1>
+      <p>O quadro mostra o app em 360 px e responde como um celular, com dados fictícios. Importar e exportar são simulados. Escolha um estado abaixo para ir direto a ele; cada escolha recomeça os dados.</p>
+      <p>No celular, <a href="app.html">abra só o app</a>.</p>
+
+      <h2>Resumo</h2>
+      <div class="grupo">
+        <a target="app" href="app.html#resumo">Mês</a>
+        <a target="app" href="app.html#resumo-dia">Dia</a>
+        <a target="app" href="app.html#resumo-semana">Semana</a>
+        <a target="app" href="app.html#resumo-ano">Ano</a>
+        <a target="app" href="app.html#escolher-dia">Escolher dia</a>
+        <a target="app" href="app.html#escolher-semana">Escolher semana</a>
+        <a target="app" href="app.html#escolher-mes">Escolher mês</a>
+        <a target="app" href="app.html#escolher-ano">Escolher ano</a>
+        <a target="app" href="app.html#conta-no-vermelho">Conta no vermelho</a>
+        <a target="app" href="app.html#resumo-vazio">Vazio</a>
+      </div>
+      <h2>Histórico</h2>
+      <div class="grupo">
+        <a target="app" href="app.html#historico">Lista</a>
+        <a target="app" href="app.html#historico-filtrado">Filtrado</a>
+        <a target="app" href="app.html#historico-sem-resultado">Filtro sem resultado</a>
+        <a target="app" href="app.html#historico-vazio">Vazio</a>
+      </div>
+      <h2>Lançamento</h2>
+      <div class="grupo">
+        <a target="app" href="app.html#lancamento">Novo</a>
+        <a target="app" href="app.html#lancamento-erro">Com erros</a>
+        <a target="app" href="app.html#lancamento-recorrente">Recorrente</a>
+        <a target="app" href="app.html#lancamento-edicao">Edição</a>
+        <a target="app" href="app.html#lancamento-exclusao">Exclusão</a>
+      </div>
+      <h2>Ajustes</h2>
+      <div class="grupo">
+        <a target="app" href="app.html#ajustes">Início</a>
+        <a target="app" href="app.html#saldo">Saldo da conta</a>
+        <a target="app" href="app.html#importar-confirmacao">Confirmar importação</a>
+        <a target="app" href="app.html#importar-erro">Arquivo inválido</a>
+      </div>
+      <h2>Categorias</h2>
+      <div class="grupo">
+        <a target="app" href="app.html#categorias">Lista</a>
+        <a target="app" href="app.html#categoria-nova">Nova</a>
+        <a target="app" href="app.html#categoria-edicao">Edição</a>
+        <a target="app" href="app.html#categoria-erro">Nome repetido</a>
+        <a target="app" href="app.html#categoria-exclusao">Exclusão em uso</a>
+      </div>
+      <h2>Recorrências</h2>
+      <div class="grupo">
+        <a target="app" href="app.html#recorrencias">Lista</a>
+        <a target="app" href="app.html#recorrencia-edicao">Edição</a>
+        <a target="app" href="app.html#recorrencia-exclusao">Exclusão</a>
+        <a target="app" href="app.html#recorrencias-vazio">Vazio</a>
+      </div>
+      <h2>Tema do app</h2>
+      <div class="grupo">
+        <a target="app" href="app.html#tema-sistema">Sistema</a>
+        <a target="app" href="app.html#tema-claro">Claro</a>
+        <a target="app" href="app.html#tema-escuro">Escuro</a>
+      </div>
+    </div>
+    <div class="quadro"><iframe name="app" src="app.html" title="App em 360 px"></iframe></div>
+  </div>
+</body>
+</html>
