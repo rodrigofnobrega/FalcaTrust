@@ -28,3 +28,7 @@ O app abre em http://localhost:5173.
 O build de produção é um PWA: pode ser instalado na tela inicial e, depois do primeiro acesso, funciona sem internet. O navegador exige HTTPS ou `localhost`. O servidor de desenvolvimento não registra o service worker; para testar, use `npm run build` e `npm run preview`.
 
 Uma nova versão é baixada em segundo plano quando o app abre com internet e passa a valer depois que ele é fechado e aberto de novo. Recarregar a página não basta. Os lançamentos ficam no IndexedDB, que a atualização não altera.
+
+## Publicação
+
+O app fica em https://rodrigofnobrega.github.io/FalcaTrust/. Cada atualização da `main` publica uma nova versão pelo workflow `.github/workflows/publicar.yml`, desde que lint, tipos e testes passem.
