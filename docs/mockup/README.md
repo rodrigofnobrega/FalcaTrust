@@ -21,6 +21,8 @@ flowchart LR
   historico -->|Lançar| novo
   historico -->|toque no item| edicao[Editar lançamento]
   edicao -->|Excluir| confirma[Confirmação]
+  resumo -->|Informar quanto tenho| saldo[Saldo da conta]
+  ajustes --> saldo
   ajustes --> categorias[Categorias]
   ajustes --> recorrencias[Recorrências]
   ajustes -->|Importar| confirma
@@ -39,13 +41,13 @@ flowchart LR
 
 ### Resumo
 
-| Mês | Saldo negativo |
+| Mês | Conta no vermelho |
 |---|---|
-| <img src="capturas/resumo.png" width="240" alt="Resumo do mês com o que sobrou em destaque, entradas, saídas e gráficos"> | <img src="capturas/resumo-semana.png" width="240" alt="Resumo da semana em que faltou dinheiro, com o valor em vermelho"> |
+| <img src="capturas/resumo.png" width="240" alt="Resumo com o saldo da conta em destaque, o movimento do mês e os gráficos"> | <img src="capturas/conta-no-vermelho.png" width="240" alt="Resumo com o saldo da conta negativo, em vermelho e com sinal de menos"> |
 
 | Vazio | Tema escuro |
 |---|---|
-| <img src="capturas/resumo-vazio.png" width="240" alt="Resumo sem nenhum lançamento"> | <img src="capturas/resumo-escuro.png" width="240" alt="Resumo do mês no tema escuro"> |
+| <img src="capturas/resumo-vazio.png" width="240" alt="Resumo sem lançamentos, com o botão para informar quanto há na conta"> | <img src="capturas/resumo-escuro.png" width="240" alt="Resumo do mês no tema escuro"> |
 
 Tocar no nome do período abre o seletor da aba atual:
 
@@ -75,9 +77,13 @@ Tocar no nome do período abre o seletor da aba atual:
 
 ### Ajustes
 
-| Início | Confirmar importação | Arquivo inválido |
-|---|---|---|
-| <img src="capturas/ajustes.png" width="240" alt="Ajustes com tema, categorias, recorrências e backup"> | <img src="capturas/importar-confirmacao.png" width="240" alt="Diálogo que confirma a substituição dos dados"> | <img src="capturas/importar-erro.png" width="240" alt="Erro de arquivo que não é um backup"> |
+| Início | Saldo da conta |
+|---|---|
+| <img src="capturas/ajustes.png" width="240" alt="Ajustes com tema, saldo, categorias, recorrências e backup"> | <img src="capturas/saldo.png" width="240" alt="Folha para informar quanto há na conta hoje"> |
+
+| Confirmar importação | Arquivo inválido |
+|---|---|
+| <img src="capturas/importar-confirmacao.png" width="240" alt="Diálogo que confirma a substituição dos dados"> | <img src="capturas/importar-erro.png" width="240" alt="Erro de arquivo que não é um backup"> |
 
 ### Categorias
 
@@ -98,11 +104,14 @@ Tocar no nome do período abre o seletor da aba atual:
 ## Decisões para aprovar
 
 - **Título do calendário:** tocar nele sobe de dias para meses e de meses para anos. Assim, qualquer data fica a poucos toques, também no formulário de lançamento.
-- **Destaque do Resumo:** o número grande é o que sobrou no período (entradas menos saídas). Quando o saldo é negativo, o rótulo vira "Faltou" e o valor fica vermelho, sem sinal de menos.
+- **Saldo da conta:** é o número grande do Resumo e fica acima do período, porque não muda com ele. Soma todos os lançamentos até hoje; os de data futura só entram quando o dia chega.
+- **Informar o saldo:** a pessoa digita quanto tem hoje e o app calcula o ponto de partida. Dá para corrigir a qualquer momento em Ajustes. Lançar depois um gasto antigo que o banco já tinha descontado exige corrigir de novo.
+- **Saldo do período:** aparece como "Sobrou" ou "Faltou", sem sinal, abaixo do que entrou e saiu.
 - **Repetir todo mês** aparece só em lançamentos novos. Um lançamento salvo não guarda de qual recorrência veio, então ligar a opção na edição poderia criar uma recorrência repetida.
 - **Recorrências** são criadas pelo formulário de lançamento. Em Ajustes, só é possível editar e excluir.
 - **Folha no tema escuro:** ganhou um contorno em `divisao`, porque o fundo escurecido fica quase da mesma cor. O `DESIGN.md` ainda não prevê isso.
 
 ## Em aberto
 
+- O saldo precisa ser guardado no banco local e entrar no backup. As issues ainda não preveem isso.
 - Com quais categorias o app começa. Sem nenhuma, não dá para salvar o primeiro lançamento. O mockup usa nove de exemplo.

@@ -72,7 +72,11 @@ const RECORRENCIAS = [
   [31, 'saida', 9990, 'Saúde', 'Academia que eu não vou'],
 ]
 
+const SALDO_DE_EXEMPLO = 431827
+
 let categorias, lancamentos, recorrencias, proximoId
+/** Quanto havia na conta antes de todos os lançamentos, ou null se a pessoa ainda não informou. */
+let saldoInicial
 
 const nomeDe = (id) => categorias.find((c) => c.id === id)?.nome ?? ''
 const novoId = () => proximoId++
@@ -82,6 +86,7 @@ function carregaDados({ vazio = false } = {}) {
   categorias = NOMES.map((nome) => ({ id: novoId(), nome }))
   lancamentos = []
   recorrencias = []
+  saldoInicial = null
   if (vazio) return
 
   const idDe = (nome) => categorias.find((c) => c.nome === nome).id
@@ -102,6 +107,7 @@ function carregaDados({ vazio = false } = {}) {
     })
   }
   DEZEMBRO.toReversed().forEach((l) => registra(11, l))
+  saldoInicial = SALDO_DE_EXEMPLO - movimentoAteHoje()
 }
 
 // ---------- Componentes ----------
@@ -569,6 +575,26 @@ function desenhaEvolucao(saidas, { inicio, fim }) {
     <div class="eixo" aria-hidden="true">${datas.map((d, i) => `<span>${eixo(d, i)}</span>`).join('')}</div>`
 }
 
+/** Lançamentos com data futura só entram na conta quando o dia chega. */
+function movimentoAteHoje() {
+  const ateHoje = lancamentos.filter((l) => l.data <= paraIso(HOJE))
+  return soma(ateHoje.filter((l) => l.tipo === 'entrada')) - soma(ateHoje.filter((l) => l.tipo === 'saida'))
+}
+
+const saldoDaConta = () => (saldoInicial ?? 0) + movimentoAteHoje()
+const formataSaldo = (centavos) => (centavos < 0 ? '−' : '') + formataReais(Math.abs(centavos))
+
+function desenhaSaldo() {
+  const saldo = saldoDaConta()
+  $('.total').classList.toggle('longo', Math.abs(saldo) >= 1_000_000)
+  $('.total').classList.toggle('negativo', saldo < 0)
+  $('#prefixo').textContent = `${saldo < 0 ? '−' : ''}R$\u00a0`
+  $('#total-lido').textContent = formataSaldo(saldo)
+  rolaAlgarismos($('#algarismos'), Math.abs(saldo))
+  $('#informar-saldo').hidden = saldoInicial !== null
+  $('#resumo-do-saldo').textContent = saldoInicial === null ? 'Ainda não informado' : formataSaldo(saldo)
+}
+
 function desenhaResumo() {
   const periodo = periodoAtual()
   const [inicio, fim] = [paraIso(periodo.inicio), paraIso(periodo.fim)]
@@ -577,19 +603,15 @@ function desenhaResumo() {
   const entrou = soma(noPeriodo.filter((l) => l.tipo === 'entrada'))
   const sumiu = soma(saidas)
   const saldo = entrou - sumiu
-  const rotulo = saldo < 0 ? 'Faltou' : 'Sobrou'
   const movimento = (tipo, valor) => (valor ? icone(tipo, 18) + comSinal(tipo, valor) : formataReais(0))
 
   $('#periodo').textContent = periodo.rotulo
-  $('#rotulo-saldo').textContent = rotulo
-  $('.total').classList.toggle('longo', Math.abs(saldo) >= 1_000_000)
-  $('.total').classList.toggle('negativo', saldo < 0)
-  $('#total-lido').textContent = formataReais(Math.abs(saldo))
-  rolaAlgarismos($('#algarismos'), Math.abs(saldo))
   $('#entrou').className = entrou ? 'entrada' : ''
   $('#entrou').innerHTML = movimento('entrada', entrou)
   $('#sumiram').className = sumiu ? 'saida' : ''
   $('#sumiram').innerHTML = movimento('saida', sumiu)
+  $('#rotulo-saldo').textContent = saldo < 0 ? 'Faltou' : 'Sobrou'
+  $('#sobrou').textContent = formataReais(Math.abs(saldo))
 
   $('#graficos').hidden = !sumiu
   $('#resumo-vazio').innerHTML = sumiu ? '' : vazioDoResumo()
@@ -684,6 +706,7 @@ function desenhaAjustes() {
 function desenhaTudo(idNovo) {
   filtroCategoria.opcoes = [['', 'Categorias'], ...opcoesDeCategoria()]
   campoCategoria.opcoes = opcoesDeCategoria()
+  desenhaSaldo()
   desenhaResumo()
   desenhaHistorico(idNovo)
   desenhaAjustes()
@@ -704,8 +727,10 @@ function importa() {
   })
 }
 
-const mostraArquivoInvalido = () =>
+function mostraArquivoInvalido() {
   mostraErro($('.empilhados'), $('#importar'), 'Esse arquivo não cola: não é um backup do FalcaTrust. Nada foi alterado. Escolha um JSON exportado por aqui.')
+  $('.empilhados').scrollIntoView({ block: 'center' })
+}
 
 // ---------- Confirmação ----------
 
@@ -742,7 +767,8 @@ const folha = $('#folha-lancamento')
 let editado = null
 let modoRecorrencia = false
 
-const centavosDigitados = () => Math.min(Number($('#valor').value.replace(/\D/g, '')), 99_999_999_999)
+const centavosDe = (campo) => Math.min(Number(campo.value.replace(/\D/g, '')), 99_999_999_999)
+const centavosDigitados = () => centavosDe($('#valor'))
 const repete = () => $('#repetir').getAttribute('aria-checked') === 'true'
 
 function atualizaDicaDeRepeticao() {
@@ -900,6 +926,26 @@ function excluiCategoria() {
   })
 }
 
+// ---------- Folha de saldo ----------
+
+const folhaSaldo = $('#folha-saldo')
+
+function abreSaldo() {
+  const saldo = saldoDaConta()
+  $('#sinal-saldo').define(saldo < 0 ? 'vermelho' : 'azul')
+  $('#valor-saldo').value = formataReais(Math.abs(saldo))
+  folhaSaldo.showModal()
+  $('#valor-saldo').focus()
+}
+
+function salvaSaldo() {
+  const informado = centavosDe($('#valor-saldo')) * ($('#sinal-saldo').valor === 'vermelho' ? -1 : 1)
+  saldoInicial = informado - movimentoAteHoje()
+  folhaSaldo.close()
+  desenhaTudo()
+  avisa('Saldo acertado. Agora é ficar de olho.')
+}
+
 // ---------- Ligações ----------
 
 $('#anterior').innerHTML = icone('esquerda')
@@ -911,12 +957,13 @@ $('#tipo [data-v=saida]').innerHTML = icone('saida', 18) + 'Saiu'
 $('#tipo [data-v=entrada]').innerHTML = icone('entrada', 18) + 'Entrou'
 $$('[data-voltar]').forEach((b) => (b.innerHTML = icone('esquerda')))
 $$('[data-fechar]').forEach((b) => (b.innerHTML = icone('fechar')))
-$$('#abrir-categorias, #abrir-recorrencias').forEach((b) => b.insertAdjacentHTML('beforeend', icone('direita', 20)))
+$$('#abrir-saldo, #abrir-categorias, #abrir-recorrencias').forEach((b) => b.insertAdjacentHTML('beforeend', icone('direita', 20)))
 $('nav').innerHTML = ABAS.map(([tela, texto]) => `<button data-tela="${tela}">${icone(tela)}${texto}</button>`).join('')
 
 segmentado($('#recorte'), 'mes', () => mostraPeriodoDe(HOJE))
 segmentado($('#tema'), 'sistema', aplicaTema)
 segmentado($('#tipo'), 'saida')
+segmentado($('#sinal-saldo'), 'azul')
 filtroTipo = select($('#filtro-tipo'), {
   rotulo: 'Filtrar por tipo', rotuloOculto: true, opcoes: [['', 'Tipos'], ['saida', 'Saídas'], ['entrada', 'Entradas']], aoMudar: () => desenhaHistorico(),
 })
@@ -962,6 +1009,9 @@ $('#valor').oninput = (e) => {
   e.target.value = formataReais(centavosDigitados())
   mostraErro($('#campo-valor'), e.target)
 }
+$('#valor-saldo').oninput = (e) => (e.target.value = formataReais(centavosDe(e.target)))
+$('form', folhaSaldo).onsubmit = (e) => { e.preventDefault(); salvaSaldo() }
+$$('#abrir-saldo, #informar-saldo').forEach((b) => (b.onclick = abreSaldo))
 $('#nome').oninput = () => mostraErro($('#campo-nome'), $('#nome'))
 $('#repetir').onclick = () => {
   $('#repetir').setAttribute('aria-checked', !repete())
@@ -1011,6 +1061,7 @@ const CENAS = {
   'escolher-semana': { tela: 'resumo', monta: escolha('semana') },
   'escolher-mes': { tela: 'resumo', monta: escolha('mes') },
   'escolher-ano': { tela: 'resumo', monta: escolha('ano') },
+  'conta-no-vermelho': { tela: 'resumo', monta: () => { saldoInicial -= SALDO_DE_EXEMPLO + 26435; desenhaTudo() } },
   'resumo-vazio': semDados('resumo'),
   historico: { tela: 'historico' },
   'historico-filtrado': { tela: 'historico', monta: () => { filtroCategoria.valor = categoriaCom('Mercado').id; desenhaHistorico() } },
@@ -1034,8 +1085,9 @@ const CENAS = {
   'lancamento-edicao': { tela: 'historico', monta: () => abreFolha(lancamentoCom('Só um lanchinho')) },
   'lancamento-exclusao': { tela: 'historico', monta: () => { abreFolha(lancamentoCom('Só um lanchinho')); excluiEditado() } },
   ajustes: { tela: 'ajustes' },
+  saldo: { tela: 'ajustes', monta: abreSaldo },
   'importar-confirmacao': { tela: 'ajustes', monta: importa },
-  'importar-erro': { tela: 'ajustes', monta: () => { mostraArquivoInvalido(); $('.empilhados').scrollIntoView({ block: 'center' }) } },
+  'importar-erro': { tela: 'ajustes', monta: mostraArquivoInvalido },
   categorias: { tela: 'categorias' },
   'categoria-nova': { tela: 'categorias', monta: () => abreCategoria() },
   'categoria-edicao': { tela: 'categorias', monta: () => abreCategoria(categoriaCom('Mercado')) },
@@ -1070,10 +1122,10 @@ function mostraCena(nome) {
 function leEndereco() {
   const alvo = location.hash.slice(1)
   if (!alvo) return
+  // Limpa o endereço para que a mesma cena possa ser pedida de novo. Vem antes da cena porque volta a página ao topo.
+  location.replace('#')
   if (alvo.startsWith('tema-')) aplicaTema(alvo.slice(5))
   else mostraCena(alvo)
-  // Limpa o endereço para que a mesma cena possa ser pedida de novo.
-  location.replace('#')
 }
 
 addEventListener('hashchange', leEndereco)

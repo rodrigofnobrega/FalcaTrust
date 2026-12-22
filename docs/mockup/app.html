@@ -12,6 +12,10 @@
   <main>
     <section id="resumo">
       <h1 class="so-leitor" tabindex="-1">Resumo</h1>
+      <p class="rotulo-total">Na conta</p>
+      <p class="so-leitor" id="total-lido"></p>
+      <p class="total" aria-hidden="true"><span id="prefixo"></span><span id="algarismos"></span></p>
+      <button class="botao de-texto" id="informar-saldo">Informar quanto tenho</button>
       <div class="periodo">
         <button class="icone" id="anterior" aria-label="Período anterior"></button>
         <button class="titulo" id="abrir-periodo" popovertarget="painel-periodo" aria-expanded="false"><span class="so-leitor">Escolher período: </span><span id="periodo" aria-live="polite"></span></button>
@@ -21,12 +25,10 @@
       <div class="segmentado" id="recorte" aria-label="Período">
         <button data-v="dia">Dia</button><button data-v="semana">Semana</button><button data-v="mes">Mês</button><button data-v="ano">Ano</button>
       </div>
-      <p class="rotulo-total" id="rotulo-saldo"></p>
-      <p class="so-leitor" id="total-lido"></p>
-      <p class="total" aria-hidden="true"><span>R$&nbsp;</span><span id="algarismos"></span></p>
       <dl class="movimento">
         <div><dt>Entrou</dt><dd id="entrou"></dd></div>
         <div><dt>Sumiram com</dt><dd id="sumiram"></dd></div>
+        <div><dt id="rotulo-saldo"></dt><dd id="sobrou"></dd></div>
       </dl>
       <div id="graficos">
         <h2>Os suspeitos</h2>
@@ -50,6 +52,7 @@
         <button data-v="sistema">Sistema</button><button data-v="claro">Claro</button><button data-v="escuro">Escuro</button>
       </div>
       <h2>Organização</h2>
+      <button class="item" id="abrir-saldo"><span><strong>Saldo da conta</strong><small id="resumo-do-saldo"></small></span></button>
       <button class="item" id="abrir-categorias"><span><strong>Categorias</strong><small id="conta-categorias"></small></span></button>
       <button class="item" id="abrir-recorrencias"><span><strong>Recorrências</strong><small id="conta-recorrencias"></small></span></button>
       <h2>Backup</h2>
@@ -100,6 +103,16 @@
         <button type="button" class="botao secundario" id="salvar-outro">Salvar e lançar outro</button>
         <button type="button" class="botao de-texto apagar" id="excluir-lancamento"></button>
       </div>
+    </form>
+  </dialog>
+
+  <dialog class="folha" id="folha-saldo" aria-labelledby="titulo-saldo">
+    <form method="dialog" novalidate>
+      <div class="topo"><h2 id="titulo-saldo">Quanto tem na conta?</h2><button type="button" class="icone" data-fechar aria-label="Fechar"></button></div>
+      <div class="segmentado" id="sinal-saldo" aria-label="Situação da conta"><button data-v="azul">No azul</button><button data-v="vermelho">No vermelho</button></div>
+      <div class="campo"><label class="rotulo" for="valor-saldo">Valor hoje</label><input class="caixa valor" id="valor-saldo" inputmode="numeric" autocomplete="off" aria-describedby="dica-saldo"></div>
+      <p class="apoio" id="dica-saldo">Copie o valor que aparece no seu banco. Daqui em diante, cada lançamento soma ou desconta dele.</p>
+      <div class="acoes"><button class="botao primario">Salvar</button></div>
     </form>
   </dialog>
 

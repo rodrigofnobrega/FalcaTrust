@@ -109,7 +109,7 @@ components:
 
 ## Overview
 
-Interface clara e familiar, com muito respiro. O saldo do período é o maior elemento da tela, e o resto explica esse número. A régua de acabamento é o Apple Wallet e o app Saúde: hierarquia evidente, gráficos simples por período e nenhum enfeite.
+Interface clara e familiar, com muito respiro. O saldo da conta é o maior elemento da tela, e o resto explica para onde o dinheiro foi. A régua de acabamento é o Apple Wallet e o app Saúde: hierarquia evidente, gráficos simples por período e nenhum enfeite.
 
 A personalidade vem do texto e do movimento. O visual não pode lembrar banco, planilha, algo infantil nem um painel cheio de cartões e gradientes.
 
@@ -207,7 +207,7 @@ Neutros com um leve tom de roxo e uma única cor de marca. As proporções abaix
 
 **Regra da saída.** Saída sempre tem vermelho, sinal de menos e seta para cima. Entrada sempre tem verde, sinal de mais e seta para baixo. Leitores de tela ouvem "Saída" ou "Entrada".
 
-**Regra do saldo.** Saldo positivo ou zerado usa `texto` e o rótulo "Sobrou". Saldo negativo usa `saida` e o rótulo "Faltou", sem seta nem sinal, porque não é uma saída.
+**Regra do saldo.** O saldo da conta usa `texto` e, quando negativo, `saida` com sinal de menos e sem seta, porque não é uma saída. O saldo do período usa sempre `texto`, com o rótulo "Sobrou" ou "Faltou" e sem sinal.
 
 **Regra do erro.** Erro usa o mesmo vermelho da saída, mas sempre com ícone de alerta, mensagem e contorno de 2 px no campo. Nunca usa seta nem sinal.
 
@@ -217,7 +217,7 @@ Neutros com um leve tom de roxo e uma única cor de marca. As proporções abaix
 
 Figtree em tudo, nos pesos 400, 500, 600 e 700. Os arquivos da fonte vão no build, importados pelo CSS, para funcionar sem internet.
 
-- **Total** (46/700): saldo do período. Cai para 40 px a partir de R$ 10.000,00, para caber em 360 px.
+- **Total** (46/700): saldo da conta. Cai para 40 px a partir de R$ 10.000,00, para caber em 360 px.
 - **Título** (28/700): nome da tela e campo de valor.
 - **Seção** (20/700): títulos dentro da tela e dos diálogos.
 - **Corpo** (16/400): textos e listas. Valores em 600.
@@ -246,7 +246,7 @@ Telas são planas. Só tem sombra o que flutua: listas abertas, calendário e bo
 - **Listas e calendário:** abrem em 200 ms a partir do campo e fecham em 120 ms.
 - **Folha e diálogo:** entram em 320 ms e saem em 200 ms.
 - **Troca de tela:** a atual sai em 120 ms e a nova entra em 320 ms, no sentido da aba escolhida.
-- **Troca de período:** os algarismos do total rolam até o novo valor e as barras se ajustam em 480 ms.
+- **Mudança de valor:** os algarismos do saldo rolam até o novo valor em 480 ms. Ao trocar de período, as barras se ajustam no mesmo tempo.
 - **Carregamento:** blocos no formato do conteúdo pulsam a cada 1,4 s, e o conteúdo surge em 320 ms.
 - **Lista:** o item novo abre espaço e recebe um destaque roxo que some. O excluído fecha o espaço em 200 ms.
 
