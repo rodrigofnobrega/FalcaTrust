@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-React com TypeScript, Vite, React Router, Tailwind CSS, Dexie (IndexedDB), Vitest e ESLint, com service worker próprio. Previstos: Recharts, date-fns e Zod. Hospedagem no GitHub Pages.
+React com TypeScript, Vite, React Router, Tailwind CSS, Dexie (IndexedDB), date-fns, Vitest e ESLint, com service worker próprio. Previstos: Recharts e Zod. Hospedagem no GitHub Pages.
 
 ## Users
 
