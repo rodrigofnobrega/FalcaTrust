@@ -32,6 +32,7 @@ flowchart LR
 
 - As três abas ficam sempre visíveis. Categorias e Recorrências são telas dentro de Ajustes, com botão de voltar.
 - Formulários abrem em uma folha sobre a tela atual e, ao salvar, a pessoa continua onde estava.
+- No Resumo, as setas andam um período por vez. Tocar no nome do período abre um seletor para ir direto a outro.
 - O botão Lançar aparece só no Resumo e no Histórico.
 
 ## Telas
@@ -41,6 +42,16 @@ flowchart LR
 | Mês | Vazio | Tema escuro |
 |---|---|---|
 | <img src="capturas/resumo.png" width="240" alt="Resumo do mês com total gasto, entradas, saldo e gráficos"> | <img src="capturas/resumo-vazio.png" width="240" alt="Resumo sem nenhum lançamento"> | <img src="capturas/resumo-escuro.png" width="240" alt="Resumo do mês no tema escuro"> |
+
+Tocar no nome do período abre o seletor da aba atual:
+
+| Dia | Semana |
+|---|---|
+| <img src="capturas/escolher-dia.png" width="240" alt="Calendário aberto para escolher um dia"> | <img src="capturas/escolher-semana.png" width="240" alt="Calendário aberto com a semana inteira marcada"> |
+
+| Mês | Ano |
+|---|---|
+| <img src="capturas/escolher-mes.png" width="240" alt="Grade com os doze meses do ano"> | <img src="capturas/escolher-ano.png" width="240" alt="Grade com doze anos"> |
 
 ### Histórico
 
@@ -82,6 +93,7 @@ flowchart LR
 
 ## Decisões para aprovar
 
+- **Título do calendário:** tocar nele sobe de dias para meses e de meses para anos. Assim, qualquer data fica a poucos toques, também no formulário de lançamento.
 - **Saldo:** o rótulo é "Sobrou" quando o saldo é positivo e "Faltou" quando é negativo, sem sinal de menos.
 - **Repetir todo mês** aparece só em lançamentos novos. Um lançamento salvo não guarda de qual recorrência veio, então ligar a opção na edição poderia criar uma recorrência repetida.
 - **Recorrências** são criadas pelo formulário de lançamento. Em Ajustes, só é possível editar e excluir.

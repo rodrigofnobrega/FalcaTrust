@@ -14,9 +14,10 @@
       <h1 class="so-leitor" tabindex="-1">Resumo</h1>
       <div class="periodo">
         <button class="icone" id="anterior" aria-label="Período anterior"></button>
-        <strong id="periodo" aria-live="polite"></strong>
+        <button class="titulo" id="abrir-periodo" popovertarget="painel-periodo" aria-expanded="false"><span class="so-leitor">Escolher período: </span><span id="periodo" aria-live="polite"></span></button>
         <button class="icone" id="seguinte" aria-label="Próximo período"></button>
       </div>
+      <div class="suspenso" popover id="painel-periodo"></div>
       <div class="segmentado" id="recorte" aria-label="Período">
         <button data-v="dia">Dia</button><button data-v="semana">Semana</button><button data-v="mes">Mês</button><button data-v="ano">Ano</button>
       </div>

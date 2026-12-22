@@ -183,7 +183,10 @@ main {
 
 /* Resumo */
 .periodo { display: flex; align-items: center; justify-content: space-between; margin: 0 -12px 6px; }
-.periodo strong { font-weight: 600; }
+.titulo { min-height: 44px; padding: 0 12px; border-radius: var(--raio-base); font-weight: 600; display: flex; align-items: center; gap: 4px; transition: background-color var(--tempo-toque) var(--ease-troca); }
+@media (hover: hover) { .titulo:hover { background: var(--superficie); } }
+.titulo svg { color: var(--apoio); transition: transform var(--tempo-estado) var(--ease-entrada); }
+.titulo[aria-expanded='true'] svg { transform: rotate(180deg); }
 .sumiram { display: flex; align-items: center; gap: 6px; color: var(--apoio); margin-top: 28px; }
 .sumiram svg { color: var(--saida); }
 .total {
@@ -351,10 +354,24 @@ main {
 .calendario table { border-spacing: 0; table-layout: fixed; width: 308px; }
 .calendario th { font-size: 13px; font-weight: 500; color: var(--apoio); height: 32px; }
 .calendario td { padding: 0; }
-.calendario td button { width: 44px; height: 44px; border-radius: var(--raio-interno); transition: background-color var(--tempo-toque) var(--ease-troca); }
-@media (hover: hover) { .calendario td button:hover { background: var(--superficie); } }
+.calendario td button { width: 44px; height: 44px; }
+.calendario [data-d] { border-radius: var(--raio-interno); transition: background-color var(--tempo-toque) var(--ease-troca); }
+@media (hover: hover) { .calendario [data-d]:hover { background: var(--superficie); } }
+.calendario .vizinho { color: var(--apoio); }
 .calendario .hoje { color: var(--ativo); font-weight: 700; box-shadow: inset 0 0 0 1px var(--ativo); }
-.calendario td [aria-pressed='true'] { background: var(--primaria) !important; color: #fff; font-weight: 700; box-shadow: none; }
+.calendario [aria-pressed='true'] { background: var(--primaria) !important; color: #fff; font-weight: 700; box-shadow: none; }
+.calendario .grade { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding-top: 4px; }
+.calendario .grade button { min-height: 52px; }
+
+/* A semana é escolhida inteira, então a linha se comporta como um botão só. */
+.por-semana [data-d] { border-radius: 0; }
+.por-semana td:first-child [data-d] { border-radius: var(--raio-interno) 0 0 var(--raio-interno); }
+.por-semana td:last-child [data-d] { border-radius: 0 var(--raio-interno) var(--raio-interno) 0; }
+.por-semana .hoje:not([aria-pressed='true']) { box-shadow: none; }
+.por-semana .hoje[aria-pressed='true'] { text-decoration: underline; text-underline-offset: 4px; }
+.por-semana [data-d]:focus-visible { outline: 0; }
+.por-semana tr:has(:focus-visible) { outline: 2px solid var(--ativo); outline-offset: 2px; border-radius: var(--raio-interno); }
+@media (hover: hover) { .por-semana tr:hover [data-d] { background: var(--superficie); } }
 
 /* Folha e diálogo */
 dialog {

@@ -266,7 +266,8 @@ Todo componente tem os estados normal, hover, foco e pressionado. Os que se apli
 - **Botão Lançar:** pílula de 56 px com ícone e texto, fixa.
 - **Campo:** rótulo visível acima, contorno em `controle`. Em foco, contorno de 2 px em `ativo`. O campo de valor é maior, abre o teclado numérico e preenche a partir dos centavos.
 - **Select:** botão com aparência de campo que abre uma `listbox` em `popover`. Aceita setas, Home, End, Enter, Esc e busca por digitação. O item atual tem cor e ícone de confirmação. Abre para cima quando falta espaço.
-- **Calendário:** `popover` com mês de domingo a sábado e dias de 44 px. Aceita setas, Home, End, Page Up e Page Down. Hoje tem contorno; o dia escolhido é preenchido em `primaria`.
+- **Calendário:** `popover` com mês de domingo a sábado e dias de 44 px. Aceita setas, Home, End, Page Up e Page Down. Hoje tem contorno; o dia escolhido é preenchido em `primaria`. Tocar no título sobe para a grade de meses e, dela, para a de anos.
+- **Seletor de período:** no Resumo, o nome do período é um botão com seta que abre o calendário no nível da aba: dias, semana inteira, meses ou anos. Na semana, a linha é escolhida como um item só, mostra os dias do mês vizinho e marca hoje com sublinhado.
 - **Seletor segmentado:** trilho em `superficie` e marcador que desliza. Usado em período e tipo.
 - **Interruptor:** 48 por 28 px, em uma linha de 48 px toda tocável.
 - **Item de lista:** descrição em destaque, categoria abaixo e valor à direita, com seta e sinal. Sem descrição, a categoria ocupa o lugar dela. Agrupado por dia. O toque abre a edição.

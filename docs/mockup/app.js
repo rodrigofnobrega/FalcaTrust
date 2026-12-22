@@ -161,7 +161,7 @@ function posiciona(painel, botao, altura, largura) {
   const r = botao.getBoundingClientRect()
   const acima = innerHeight - r.bottom < altura + 12 && r.top > innerHeight - r.bottom
   const limite = (v) => Math.max(8, Math.min(v, innerHeight - altura - 8))
-  const esquerda = Math.max(8, Math.min(r.left, innerWidth - largura - 8))
+  const esquerda = Math.max(8, Math.min(r.left + (r.width - largura) / 2, innerWidth - largura - 8))
   const vertical = acima ? `bottom:${limite(innerHeight - r.top + 6)}px` : `top:${limite(r.bottom + 6)}px`
   painel.style.cssText = `width:${largura}px;left:${esquerda}px;${vertical};--de:${acima ? 8 : -8}px;--origem:${acima ? 'bottom' : 'top'}`
 }
@@ -261,83 +261,174 @@ function select(host, { rotulo, opcoes, valor = '', semValor = '', rotuloOculto,
   }
 }
 
-function calendario(host, { rotulo, valor, aoMudar }) {
-  const { botao, painel } = campoSuspenso(host, rotulo)
-  let foco = deIso(valor)
+const NIVEL_DO_RECORTE = { dia: 'dias', semana: 'dias', mes: 'meses', ano: 'anos' }
+const ANOS_POR_PAGINA = 12
+const domingoDe = (d) => somaDias(d, -d.getDay())
+const primeiroAnoDaPagina = (d) => d.getFullYear() - (d.getFullYear() % ANOS_POR_PAGINA)
+
+/** Soma meses sem pular para o mês seguinte quando o dia não existe no destino. */
+function somaMeses(d, n) {
+  const ultimoDia = new Date(d.getFullYear(), d.getMonth() + n + 1, 0).getDate()
+  return new Date(d.getFullYear(), d.getMonth() + n, Math.min(d.getDate(), ultimoDia))
+}
+
+/**
+ * Painel que escolhe um dia, uma semana, um mês ou um ano.
+ * O título sobe de dias para meses e de meses para anos, para chegar rápido a datas distantes.
+ */
+function seletorDeData(botao, painel, { recorte, valor, aoEscolher }) {
+  let foco, nivel
   painel.classList.add('calendario')
   painel.setAttribute('role', 'dialog')
   painel.setAttribute('aria-label', 'Escolher data')
   botao.setAttribute('aria-haspopup', 'dialog')
 
-  const desenhaBotao = () => {
-    const texto = formataData(deIso(valor), { ...DIA_E_MES, year: 'numeric' })
-    botao.innerHTML = `<span>${valor === paraIso(HOJE) ? 'Hoje, ' : ''}${texto}</span>${icone('calendario', 20)}`
+  const mesmoPeriodo = (a, b, unidade) =>
+    ({
+      dia: paraIso(a) === paraIso(b),
+      semana: paraIso(domingoDe(a)) === paraIso(domingoDe(b)),
+      mes: paraIso(a).slice(0, 7) === paraIso(b).slice(0, 7),
+      ano: a.getFullYear() === b.getFullYear(),
+    })[unidade]
+
+  const celula = (d, unidade, texto, rotulo = '') => {
+    const escolhida = mesmoPeriodo(d, valor(), unidade === 'dia' ? recorte() : unidade)
+    const atual = mesmoPeriodo(d, HOJE, unidade)
+    const vizinho = unidade === 'dia' && !mesmoPeriodo(d, foco, 'mes')
+    return `<button type="button" data-d="${paraIso(d)}" tabindex="${mesmoPeriodo(d, foco, unidade) ? 0 : -1}" class="${atual ? 'hoje' : ''} ${vizinho ? 'vizinho' : ''}" aria-pressed="${escolhida}" ${rotulo && `aria-label="${rotulo}"`}>${texto}</button>`
   }
-  const celula = (d) => {
-    if (d.getMonth() !== foco.getMonth()) return '<td></td>'
-    const iso = paraIso(d)
-    return `<td><button type="button" data-d="${iso}" tabindex="${iso === paraIso(foco) ? 0 : -1}" class="${iso === paraIso(HOJE) ? 'hoje' : ''}" aria-pressed="${iso === valor}" aria-label="${formataData(d, { ...DIA_E_MES, weekday: 'long' })}">${d.getDate()}</button></td>`
+
+  const celulaDeDia = (d) => {
+    // Só a semana mostra dias do mês vizinho, porque ela pode começar em um mês e terminar em outro.
+    if (recorte() !== 'semana' && !mesmoPeriodo(d, foco, 'mes')) return '<td></td>'
+    const rotulo = recorte() === 'semana' ? `Semana de ${formataData(domingoDe(d), DIA_E_MES)}, dia ${d.getDate()}` : formataData(d, { ...DIA_E_MES, weekday: 'long' })
+    return `<td>${celula(d, 'dia', d.getDate(), rotulo)}</td>`
   }
+
+  const NIVEIS = {
+    dias: {
+      titulo: () => formataData(foco, { month: 'long', year: 'numeric' }),
+      acima: 'meses',
+      pagina: ['Mês anterior', 'Próximo mês'],
+      viraPagina: (n) => somaMeses(foco, n),
+      anda: (casas) => somaDias(foco, casas),
+      colunas: 7,
+      coluna: () => foco.getDay(),
+      corpo: () => {
+        const primeiro = new Date(foco.getFullYear(), foco.getMonth(), 1)
+        const diasNoMes = new Date(foco.getFullYear(), foco.getMonth() + 1, 0).getDate()
+        const semanas = Array.from({ length: Math.ceil((primeiro.getDay() + diasNoMes) / 7) }, (_, i) => somaDias(domingoDe(primeiro), i * 7))
+        return `<table class="${recorte() === 'semana' ? 'por-semana' : ''}">
+          <thead><tr>${['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'].map((d) => `<th scope="col" abbr="${d}">${d[0].toUpperCase()}</th>`).join('')}</tr></thead>
+          <tbody>${semanas.map((s) => `<tr>${[0, 1, 2, 3, 4, 5, 6].map((d) => celulaDeDia(somaDias(s, d))).join('')}</tr>`).join('')}</tbody>
+        </table>`
+      },
+    },
+    meses: {
+      titulo: () => String(foco.getFullYear()),
+      acima: 'anos',
+      abaixo: 'dias',
+      pagina: ['Ano anterior', 'Próximo ano'],
+      viraPagina: (n) => somaMeses(foco, n * 12),
+      anda: (casas) => somaMeses(foco, casas),
+      colunas: 3,
+      coluna: () => foco.getMonth() % 3,
+      corpo: () => {
+        const meses = Array.from({ length: 12 }, (_, i) => new Date(foco.getFullYear(), i, 1))
+        return `<div class="grade">${meses.map((d) => celula(d, 'mes', formataData(d, { month: 'long' }))).join('')}</div>`
+      },
+    },
+    anos: {
+      titulo: () => `${primeiroAnoDaPagina(foco)} a ${primeiroAnoDaPagina(foco) + ANOS_POR_PAGINA - 1}`,
+      abaixo: 'meses',
+      pagina: ['Anos anteriores', 'Próximos anos'],
+      viraPagina: (n) => somaMeses(foco, n * 12 * ANOS_POR_PAGINA),
+      anda: (casas) => somaMeses(foco, casas * 12),
+      colunas: 3,
+      coluna: () => (foco.getFullYear() - primeiroAnoDaPagina(foco)) % 3,
+      corpo: () => {
+        const anos = Array.from({ length: ANOS_POR_PAGINA }, (_, i) => new Date(primeiroAnoDaPagina(foco) + i, 0, 1))
+        return `<div class="grade">${anos.map((d) => celula(d, 'ano', d.getFullYear())).join('')}</div>`
+      },
+    },
+  }
+
   const desenha = () => {
-    const primeiro = new Date(foco.getFullYear(), foco.getMonth(), 1)
-    const inicio = somaDias(primeiro, -primeiro.getDay())
-    const diasNoMes = new Date(foco.getFullYear(), foco.getMonth() + 1, 0).getDate()
-    const semanas = Array.from({ length: Math.ceil((primeiro.getDay() + diasNoMes) / 7) }, (_, s) => s)
-    const dias = [0, 1, 2, 3, 4, 5, 6]
+    const { titulo, acima, pagina, corpo } = NIVEIS[nivel]
+    const cabecalho = acima
+      ? `<button type="button" class="titulo" data-subir aria-label="${titulo()}, escolher ${acima === 'meses' ? 'o mês' : 'o ano'}">${titulo()}${icone('abaixo', 18)}</button>`
+      : `<strong>${titulo()}</strong>`
     painel.innerHTML = `<header>
-        <button type="button" class="icone" data-m="-1" aria-label="Mês anterior">${icone('esquerda')}</button>
-        <strong aria-live="polite">${formataData(foco, { month: 'long', year: 'numeric' })}</strong>
-        <button type="button" class="icone" data-m="1" aria-label="Próximo mês">${icone('direita')}</button>
-      </header>
-      <table>
-        <thead><tr>${['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'].map((d) => `<th scope="col" abbr="${d}">${d[0].toUpperCase()}</th>`).join('')}</tr></thead>
-        <tbody>${semanas.map((s) => `<tr>${dias.map((d) => celula(somaDias(inicio, s * 7 + d))).join('')}</tr>`).join('')}</tbody>
-      </table>`
+        <button type="button" class="icone" data-pagina="-1" aria-label="${pagina[0]}">${icone('esquerda')}</button>
+        ${cabecalho}
+        <button type="button" class="icone" data-pagina="1" aria-label="${pagina[1]}">${icone('direita')}</button>
+      </header>${corpo()}`
   }
-  const focaDia = (d) => {
-    foco = d
+  const focaCelula = () => $('[data-d][tabindex="0"]', painel).focus({ preventScroll: true })
+  const mudaNivel = (novo) => {
+    nivel = novo
     desenha()
-    $(`[data-d="${paraIso(foco)}"]`, painel).focus()
+    focaCelula()
   }
-  const outroMes = (n) => {
-    const ultimoDia = new Date(foco.getFullYear(), foco.getMonth() + n + 1, 0).getDate()
-    return new Date(foco.getFullYear(), foco.getMonth() + n, Math.min(foco.getDate(), ultimoDia))
+  const escolhe = (d) => {
+    if (nivel !== NIVEL_DO_RECORTE[recorte()]) {
+      // Mantém o dia em foco ao descer de nível, quando ele existe no mês escolhido.
+      foco = somaMeses(foco, (d.getFullYear() - foco.getFullYear()) * 12 + (nivel === 'meses' ? d.getMonth() - foco.getMonth() : 0))
+      return mudaNivel(NIVEIS[nivel].abaixo)
+    }
+    painel.hidePopover()
+    botao.focus()
+    aoEscolher(d)
   }
 
   painel.addEventListener('beforetoggle', (e) => {
     if (e.newState !== 'open') return
-    foco = deIso(valor)
+    foco = valor()
+    nivel = NIVEL_DO_RECORTE[recorte()]
     desenha()
-    posiciona(painel, botao, 356, 320)
+    posiciona(painel, botao, nivel === 'dias' ? 356 : 286, 320)
   })
   painel.addEventListener('toggle', (e) => {
-    if (e.newState === 'open') $('[data-d][tabindex="0"]', painel).focus({ preventScroll: true })
+    if (e.newState === 'open') focaCelula()
   })
   painel.onclick = (e) => {
-    const mes = e.target.closest('[data-m]')?.dataset.m
-    const dia = e.target.closest('[data-d]')?.dataset.d
-    if (mes) {
-      foco = outroMes(Number(mes))
-      desenha()
-      $(`[data-m="${mes}"]`, painel).focus()
-    }
-    if (dia) {
-      valor = dia
-      desenhaBotao()
-      painel.hidePopover()
-      botao.focus()
-      aoMudar?.(valor)
-    }
+    const passo = e.target.closest('[data-pagina]')?.dataset.pagina
+    const data = e.target.closest('[data-d]')?.dataset.d
+    if (e.target.closest('[data-subir]')) return mudaNivel(NIVEIS[nivel].acima)
+    if (data) return escolhe(deIso(data))
+    if (!passo) return
+    foco = NIVEIS[nivel].viraPagina(Number(passo))
+    desenha()
+    $(`[data-pagina="${passo}"]`, painel).focus()
   }
   painel.onkeydown = (e) => {
     if (!e.target.dataset.d) return
-    const diaDaSemana = foco.getDay()
-    const dias = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7, Home: -diaDaSemana, End: 6 - diaDaSemana }[e.key]
-    const meses = { PageUp: -1, PageDown: 1 }[e.key]
-    if (dias === undefined && !meses) return
+    const { colunas, coluna, anda, viraPagina } = NIVEIS[nivel]
+    const casas = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -colunas, ArrowDown: colunas, Home: -coluna(), End: colunas - 1 - coluna() }[e.key]
+    const pagina = { PageUp: -1, PageDown: 1 }[e.key]
+    if (casas === undefined && !pagina) return
     e.preventDefault()
-    focaDia(meses ? outroMes(meses) : somaDias(foco, dias))
+    foco = pagina ? viraPagina(pagina) : anda(casas)
+    desenha()
+    focaCelula()
   }
+}
+
+function campoDeData(host, { rotulo, valor, aoMudar }) {
+  const { botao, painel } = campoSuspenso(host, rotulo)
+  const desenhaBotao = () => {
+    const texto = formataData(deIso(valor), { ...DIA_E_MES, year: 'numeric' })
+    botao.innerHTML = `<span>${valor === paraIso(HOJE) ? 'Hoje, ' : ''}${texto}</span>${icone('calendario', 20)}`
+  }
+  seletorDeData(botao, painel, {
+    recorte: () => 'dia',
+    valor: () => deIso(valor),
+    aoEscolher: (d) => {
+      valor = paraIso(d)
+      desenhaBotao()
+      aoMudar?.(valor)
+    },
+  })
   desenhaBotao()
   return {
     host,
@@ -386,22 +477,32 @@ function vaiPara(tela, { animado = true } = {}) {
 
 // ---------- Resumo ----------
 
-let deslocamento = 0
+/** Qualquer data dentro do período mostrado. */
+let referencia = HOJE
 
 function periodoAtual() {
-  const [a, m] = [HOJE.getFullYear(), HOJE.getMonth()]
-  const domingo = somaDias(HOJE, -HOJE.getDay() + deslocamento * 7)
-  const dia = somaDias(HOJE, deslocamento)
+  const [ano, mes] = [referencia.getFullYear(), referencia.getMonth()]
+  const domingo = domingoDe(referencia)
+  const sabado = somaDias(domingo, 6)
   const curta = (d) => formataData(d, { day: 'numeric', month: 'short' })
+  const outroAno = ano === HOJE.getFullYear() ? '' : ` de ${ano}`
+  const hoje = paraIso(referencia) === paraIso(HOJE) ? 'Hoje, ' : ''
   return {
-    dia: () => ({ inicio: dia, fim: dia, rotulo: (deslocamento === 0 ? 'Hoje, ' : '') + formataData(dia, DIA_E_MES) }),
-    semana: () => ({ inicio: domingo, fim: somaDias(domingo, 6), rotulo: `${curta(domingo)} a ${curta(somaDias(domingo, 6))}` }),
-    mes: () => {
-      const inicio = new Date(a, m + deslocamento, 1)
-      return { inicio, fim: new Date(a, m + deslocamento + 1, 0), rotulo: formataData(inicio, { month: 'long', year: 'numeric' }) }
-    },
-    ano: () => ({ inicio: new Date(a + deslocamento, 0, 1), fim: new Date(a + deslocamento, 11, 31), rotulo: String(a + deslocamento) }),
+    dia: () => ({ inicio: referencia, fim: referencia, rotulo: hoje + formataData(referencia, DIA_E_MES) + outroAno }),
+    semana: () => ({ inicio: domingo, fim: sabado, rotulo: `${curta(domingo)} a ${curta(sabado)}${sabado.getFullYear() === HOJE.getFullYear() ? '' : ` ${sabado.getFullYear()}`}` }),
+    mes: () => ({ inicio: new Date(ano, mes, 1), fim: new Date(ano, mes + 1, 0), rotulo: formataData(referencia, { month: 'long', year: 'numeric' }) }),
+    ano: () => ({ inicio: new Date(ano, 0, 1), fim: new Date(ano, 11, 31), rotulo: String(ano) }),
   }[$('#recorte').valor]()
+}
+
+function mostraPeriodoDe(data) {
+  referencia = data
+  desenhaResumo()
+}
+
+function andaPeriodo(n) {
+  const passos = { dia: () => somaDias(referencia, n), semana: () => somaDias(referencia, n * 7), mes: () => somaMeses(referencia, n), ano: () => somaMeses(referencia, n * 12) }
+  mostraPeriodoDe(passos[$('#recorte').valor]())
 }
 
 const soma = (itens) => itens.reduce((total, l) => total + l.valor, 0)
@@ -802,6 +903,7 @@ function excluiCategoria() {
 
 $('#anterior').innerHTML = icone('esquerda')
 $('#seguinte').innerHTML = icone('direita')
+$('#abrir-periodo').insertAdjacentHTML('beforeend', icone('abaixo', 18, 'seta'))
 $('#lancar').innerHTML = icone('mais') + 'Lançar'
 $('#nova-categoria').innerHTML = icone('mais', 20) + 'Nova'
 $('#tipo [data-v=saida]').innerHTML = icone('saida', 18) + 'Saiu'
@@ -811,7 +913,7 @@ $$('[data-fechar]').forEach((b) => (b.innerHTML = icone('fechar')))
 $$('#abrir-categorias, #abrir-recorrencias').forEach((b) => b.insertAdjacentHTML('beforeend', icone('direita', 20)))
 $('nav').innerHTML = ABAS.map(([tela, texto]) => `<button data-tela="${tela}">${icone(tela)}${texto}</button>`).join('')
 
-segmentado($('#recorte'), 'mes', () => { deslocamento = 0; desenhaResumo() })
+segmentado($('#recorte'), 'mes', () => mostraPeriodoDe(HOJE))
 segmentado($('#tema'), 'sistema', aplicaTema)
 segmentado($('#tipo'), 'saida')
 filtroTipo = select($('#filtro-tipo'), {
@@ -820,18 +922,21 @@ filtroTipo = select($('#filtro-tipo'), {
 filtroCategoria = select($('#filtro-categoria'), { rotulo: 'Filtrar por categoria', rotuloOculto: true, opcoes: [], aoMudar: () => desenhaHistorico() })
 const campoCategoria = select($('#campo-categoria'), { rotulo: 'Categoria', opcoes: [], semValor: 'Quem levou?', aoMudar: () => campoCategoria.erro() })
 const campoDestino = select($('#campo-destino'), { rotulo: 'Passar para', opcoes: [], semValor: 'Escolha a categoria', aoMudar: () => campoDestino.erro() })
-const campoData = calendario($('#campo-data'), { rotulo: 'Data', valor: paraIso(HOJE), aoMudar: atualizaDicaDeRepeticao })
+const campoData = campoDeData($('#campo-data'), { rotulo: 'Data', valor: paraIso(HOJE), aoMudar: atualizaDicaDeRepeticao })
 const campoDia = select($('#campo-dia'), {
   rotulo: 'Dia do mês', opcoes: Array.from({ length: 31 }, (_, i) => [i + 1, `Dia ${i + 1}`]), valor: 1, aoMudar: atualizaDicaDeRepeticao,
 })
+
+$('#painel-periodo').addEventListener('toggle', (e) => $('#abrir-periodo').setAttribute('aria-expanded', e.newState === 'open'))
+seletorDeData($('#abrir-periodo'), $('#painel-periodo'), { recorte: () => $('#recorte').valor, valor: () => referencia, aoEscolher: mostraPeriodoDe })
 
 function aplicaTema(tema) {
   document.documentElement.dataset.tema = tema
   $('#tema').define(tema)
 }
 
-$('#anterior').onclick = () => { deslocamento--; desenhaResumo() }
-$('#seguinte').onclick = () => { deslocamento++; desenhaResumo() }
+$('#anterior').onclick = () => andaPeriodo(-1)
+$('#seguinte').onclick = () => andaPeriodo(1)
 $('#lancar').onclick = () => abreFolha()
 $('#limpar').onclick = limpaFiltros
 $$('nav button').forEach((b) => (b.onclick = () => vaiPara(b.dataset.tela)))
@@ -893,6 +998,7 @@ const lancamentoCom = (descricao) => lancamentos.find((l) => l.descricao === des
 const recorrenciaCom = (descricao) => recorrencias.find((r) => r.descricao === descricao)
 const categoriaCom = (nome) => categorias.find((c) => c.nome === nome)
 const recorte = (valor) => () => { $('#recorte').define(valor); desenhaResumo() }
+const escolha = (valor) => () => { recorte(valor)(); $('#painel-periodo').showPopover() }
 const semDados = (tela) => ({ tela, vazio: true })
 
 const CENAS = {
@@ -900,6 +1006,10 @@ const CENAS = {
   'resumo-dia': { tela: 'resumo', monta: recorte('dia') },
   'resumo-semana': { tela: 'resumo', monta: recorte('semana') },
   'resumo-ano': { tela: 'resumo', monta: recorte('ano') },
+  'escolher-dia': { tela: 'resumo', monta: escolha('dia') },
+  'escolher-semana': { tela: 'resumo', monta: escolha('semana') },
+  'escolher-mes': { tela: 'resumo', monta: escolha('mes') },
+  'escolher-ano': { tela: 'resumo', monta: escolha('ano') },
   'resumo-vazio': semDados('resumo'),
   historico: { tela: 'historico' },
   'historico-filtrado': { tela: 'historico', monta: () => { filtroCategoria.valor = categoriaCom('Mercado').id; desenhaHistorico() } },
@@ -941,11 +1051,12 @@ const CENAS = {
 
 function mostraCena(nome) {
   const { tela, vazio, monta } = CENAS[nome] ?? CENAS.resumo
+  $$('.suspenso:popover-open').forEach((s) => s.hidePopover())
   $$('dialog[open]').forEach((d) => d.close())
   mostraErro($('.empilhados'), $('#importar'))
   $('.aviso').classList.remove('visivel')
   carregaDados({ vazio })
-  deslocamento = 0
+  referencia = HOJE
   $('#recorte').define('mes')
   filtroTipo.valor = ''
   filtroCategoria.valor = ''
