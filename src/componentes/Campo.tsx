@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react'
-import { Icone } from './Icone'
+import { MensagemDeErro } from './MensagemDeErro'
 
 const CAIXA =
   'min-h-12 w-full rounded-base border border-controle bg-fundo px-3.5 caret-ativo transition duration-(--tempo-toque) ease-troca ' +
@@ -36,12 +36,7 @@ export function Campo({ rotulo, erro, children }: Props) {
         'aria-invalid': erro ? true : undefined,
         'aria-describedby': erro ? idDoErro : undefined,
       })}
-      {erro && (
-        <p id={idDoErro} role="alert" className="flex gap-1.5 text-rotulo text-saida">
-          <Icone nome="alerta" tamanho={18} />
-          <span className="min-w-0 wrap-anywhere">{erro}</span>
-        </p>
-      )}
+      {erro && <MensagemDeErro id={idDoErro}>{erro}</MensagemDeErro>}
     </div>
   )
 }

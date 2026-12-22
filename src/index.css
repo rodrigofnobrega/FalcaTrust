@@ -53,6 +53,28 @@
   --ease-entrada: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-saida: cubic-bezier(0.4, 0, 1, 1);
   --ease-troca: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --animate-aviso: aviso 2.6s both;
+
+  @keyframes aviso {
+    0% {
+      opacity: 0;
+      transform: var(--fora);
+      animation-timing-function: var(--ease-entrada);
+    }
+
+    12%, 92% {
+      opacity: 1;
+      transform: none;
+      animation-timing-function: var(--ease-saida);
+    }
+
+    100% {
+      opacity: 0;
+      transform: var(--fora);
+      visibility: hidden;
+    }
+  }
 }
 
 :root {
@@ -113,6 +135,46 @@
 
     dialog[open]::backdrop {
       opacity: 0;
+    }
+  }
+
+  /* Sem suporte a âncoras, abre no meio da tela. */
+  [popover] {
+    margin: auto;
+    max-height: calc(100dvh - 16px);
+    border: 1px solid var(--color-divisao);
+    border-radius: var(--radius-base);
+    background: var(--color-elevado);
+    color: var(--color-texto);
+    box-shadow: var(--shadow-elevado);
+    opacity: 0;
+    transform: var(--fora);
+    transition-property: opacity, transform, overlay, display;
+    transition-behavior: allow-discrete;
+    transition-duration: var(--tempo-toque);
+    transition-timing-function: var(--ease-saida);
+  }
+
+  [popover]:popover-open {
+    opacity: 1;
+    transform: none;
+    transition-duration: var(--tempo-estado);
+    transition-timing-function: var(--ease-entrada);
+  }
+
+  @starting-style {
+    [popover]:popover-open {
+      opacity: 0;
+      transform: var(--fora);
+    }
+  }
+
+  /* Abre abaixo do botão, ou acima quando falta espaço. */
+  @supports (position-area: bottom) {
+    [popover] {
+      margin: 6px 0;
+      position-area: bottom;
+      position-try-fallbacks: flip-block, --no-meio;
     }
   }
 
@@ -198,8 +260,15 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    dialog {
+    dialog,
+    [popover],
+    .animate-aviso {
       --fora: none !important;
     }
   }
+}
+
+@position-try --no-meio {
+  position-area: none;
+  margin: auto;
 }
