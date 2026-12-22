@@ -53,7 +53,7 @@ Extremamente simples e só da pessoa: sem login, sem servidor, com os dados guar
 
 ## Evidence on Hand
 
-Não há logo nem dados reais. O ícone do app (`public/icone.svg`) é provisório. Todo lançamento mostrado em prévias é fictício.
+O ícone do app (`public/icone.svg`) é um F com um pedaço sumindo na diagonal, a mesma direção da seta de saída. Não há dados reais. Todo lançamento mostrado em prévias é fictício.
 
 ## Product Principles
 
