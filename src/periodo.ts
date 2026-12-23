@@ -44,7 +44,8 @@ export function nomeDoPeriodo(recorte: Recorte, data: string): string {
       return data === hoje() ? `Hoje, ${texto}` : texto
     }
     case 'semana': {
-      const sabado = endOfWeek(dia)
+      // À meia-noite: o fim do dia vira o dia seguinte se o formatador estiver em um fuso à frente.
+      const sabado = addDays(startOfWeek(dia), 6)
       const texto = `${diaEMesCurto.format(startOfWeek(dia))} a ${diaEMesCurto.format(sabado)}`
       return sabado.getFullYear() === anoAtual ? texto : `${texto} ${sabado.getFullYear()}`
     }
