@@ -35,7 +35,7 @@ Extremamente simples e só da pessoa: sem login, sem servidor, com os dados guar
 
 ## Capabilities and Constraints
 
-- Saldo da conta, informado pela pessoa e atualizado pelos lançamentos.
+- Saldo da conta no mês atual, informado pela pessoa e atualizado pelos lançamentos. Recomeça do zero todo dia 1º.
 - Lançamentos, categorias, recorrências mensais, filtros, gráficos e backup em JSON.
 - Interface em português, moeda em real (R$), valores em centavos inteiros.
 - Telas a partir de 360 px.
