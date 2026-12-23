@@ -1,3 +1,4 @@
+import { getDate, parseISO } from 'date-fns'
 import { useRef, useState, type SubmitEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { trocarTipo } from '../categorias'
@@ -9,23 +10,26 @@ import { Folha } from '../componentes/Folha'
 import { MensagemDeErro } from '../componentes/MensagemDeErro'
 import { Select } from '../componentes/Select'
 import { SeletorDeTipo } from '../componentes/SeletorDeTipo'
+import { descreverData, hoje } from '../datas'
 import { db, type Categoria, type Recorrencia, type Tipo } from '../db'
 import { formatarReais } from '../dinheiro'
 import type { ErrosDoLancamento } from '../lancamentos'
-import { avisoDeMesCurto, salvarRecorrencia, type RecorrenciaEmEdicao } from '../recorrencias'
+import { avisoDeMesCurto, primeiroLancamento, salvarRecorrencia, type RecorrenciaEmEdicao } from '../recorrencias'
 import { useCampoDeCategoria } from './useCampoDeCategoria'
 
 const DIAS = Array.from({ length: 31 }, (_, indice) => indice + 1)
 
 interface Props {
-  recorrencia: Recorrencia
+  /** Ausente ao criar uma nova. */
+  recorrencia?: Recorrencia
   categorias: Categoria[]
   aoFechar: () => void
 }
 
 export function FolhaDeRecorrencia({ recorrencia, categorias, aoFechar }: Props) {
   const folha = useRef<HTMLDialogElement>(null)
-  const [rascunho, setRascunho] = useState<RecorrenciaEmEdicao>(recorrencia)
+  const gravando = useRef(false)
+  const [rascunho, setRascunho] = useState<RecorrenciaEmEdicao>(() => recorrencia ?? novaRecorrencia(hoje()))
   const [erros, setErros] = useState<ErrosDoLancamento>({})
   const [falha, setFalha] = useState<string | null>(null)
   const [excluindo, setExcluindo] = useState(false)
@@ -50,22 +54,27 @@ export function FolhaDeRecorrencia({ recorrencia, categorias, aoFechar }: Props)
 
   async function salvar(evento: SubmitEvent) {
     evento.preventDefault()
+    // Um toque duplo criaria duas, inclusive durante a animação de saída.
+    if (gravando.current || !folha.current?.open) return
+    gravando.current = true
     setFalha(null)
 
     try {
       const novosErros = await salvarRecorrencia(rascunho)
-      if (!novosErros) return folha.current?.close()
+      if (!novosErros) return folha.current.close()
 
       flushSync(() => setErros(novosErros))
       folha.current?.querySelector<HTMLElement>('[aria-invalid]')?.focus()
     } catch {
       setFalha('O aparelho não deixou gravar. O que você digitou continua aqui: tente de novo.')
+    } finally {
+      gravando.current = false
     }
   }
 
   return (
     <>
-      <Folha ref={folha} titulo="Editar recorrência" aoFechar={aoFechar}>
+      <Folha ref={folha} titulo={recorrencia ? 'Editar recorrência' : 'Nova recorrência'} aoFechar={aoFechar}>
         <form noValidate onSubmit={salvar} className="grid gap-4">
           <SeletorDeTipo valor={rascunho.tipo} aoMudar={mudarTipo} />
           <CampoDeValor
@@ -104,20 +113,25 @@ export function FolhaDeRecorrencia({ recorrencia, categorias, aoFechar }: Props)
             )}
           </Campo>
           <p aria-live="polite" className="text-rotulo text-pretty text-apoio">
-            Vale só para os próximos. O que já foi lançado fica como está. {avisoDeMesCurto(rascunho.diaDoMes)}
+            {recorrencia
+              ? 'Vale só para os próximos. O que já foi lançado fica como está.'
+              : `Primeiro lançamento: ${descreverData(primeiroLancamento(rascunho.diaDoMes, hoje()))}.`}{' '}
+            {avisoDeMesCurto(rascunho.diaDoMes)}
           </p>
           <div className="mt-2 grid gap-2">
             {falha && <MensagemDeErro>{falha}</MensagemDeErro>}
             <Botao type="submit">Salvar</Botao>
-            <Botao variante="textoPerigo" onClick={() => setExcluindo(true)}>
-              Excluir recorrência
-            </Botao>
+            {recorrencia && (
+              <Botao variante="textoPerigo" onClick={() => setExcluindo(true)}>
+                Excluir recorrência
+              </Botao>
+            )}
           </div>
         </form>
       </Folha>
 
       {categoria.folha}
-      {excluindo && (
+      {recorrencia && excluindo && (
         <ConfirmacaoDeExclusao
           recorrencia={recorrencia}
           categorias={categorias}
@@ -130,7 +144,11 @@ export function FolhaDeRecorrencia({ recorrencia, categorias, aoFechar }: Props)
   )
 }
 
-interface PropsDaExclusao extends Props {
+function novaRecorrencia(dataDeHoje: string): RecorrenciaEmEdicao {
+  return { tipo: 'saida', valor: 0, diaDoMes: getDate(parseISO(dataDeHoje)) }
+}
+
+interface PropsDaExclusao extends Required<Props> {
   aoExcluir: () => void
   aoFalhar: () => void
 }

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Recorrencia } from './db'
-import { avisoDeMesCurto, gerarVencidos } from './recorrencias'
+import { antesDoPrimeiro, avisoDeMesCurto, gerarVencidos, primeiroLancamento } from './recorrencias'
 
 const aluguel: Recorrencia = {
   id: 1,
@@ -78,4 +78,26 @@ test('a edição vale para os próximos lançamentos', () => {
 test('só avisa do mês mais curto quando o dia falta em algum mês', () => {
   expect(avisoDeMesCurto(28)).toBe('')
   expect(avisoDeMesCurto(29)).toMatch(/último dia/)
+})
+
+test.each([
+  ['o dia é hoje', 22, '2026-12-22', '2026-12-22'],
+  ['o dia ainda vem', 28, '2026-12-22', '2026-12-28'],
+  ['o dia já passou, na virada do ano', 5, '2026-12-22', '2027-01-05'],
+  ['o dia ainda vem, em janeiro', 5, '2027-01-02', '2027-01-05'],
+  ['o 31 em mês de 30', 31, '2027-04-29', '2027-04-30'],
+  ['o 31 é hoje no último dia de um mês de 30', 31, '2027-04-30', '2027-04-30'],
+  ['o 30 já passou no dia 31', 30, '2027-01-31', '2027-02-28'],
+  ['o 31 em fevereiro comum', 31, '2027-02-10', '2027-02-28'],
+  ['o 29 é hoje no fim de fevereiro comum', 29, '2027-02-28', '2027-02-28'],
+  ['o 31 em fevereiro bissexto', 31, '2028-02-28', '2028-02-29'],
+  ['o 29 é hoje em fevereiro bissexto', 29, '2028-02-29', '2028-02-29'],
+  ['o 28 já passou em fevereiro bissexto', 28, '2028-02-29', '2028-03-28'],
+  ['o dia 1 no último dia do ano', 1, '2026-12-31', '2027-01-01'],
+])('primeiro lançamento: %s', (_, diaDoMes, hoje, primeiro) => {
+  const nova = { ...aluguel, diaDoMes, ultimaDataGerada: antesDoPrimeiro(diaDoMes, hoje) }
+
+  expect(primeiroLancamento(diaDoMes, hoje)).toBe(primeiro)
+  expect(datas(nova, hoje)).toEqual(primeiro === hoje ? [hoje] : [])
+  expect(datas(nova, primeiro)).toEqual([primeiro])
 })

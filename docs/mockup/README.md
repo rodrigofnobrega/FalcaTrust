@@ -109,7 +109,7 @@ Tocar no nome do período abre o seletor da aba atual:
 - **Saldo do período:** aparece como "Sobrou" ou "Faltou", sem sinal, abaixo do que entrou e saiu.
 - **Categorias por tipo:** cada uma é de entrada ou de saída, e os formulários mostram só as do tipo escolhido. O mesmo nome pode existir uma vez em cada tipo. O mockup ainda mostra uma lista única, que vale para os dois.
 - **Repetir todo mês** aparece só em lançamentos novos. Um lançamento salvo não guarda de qual recorrência veio, então ligar a opção na edição poderia criar uma recorrência repetida.
-- **Recorrências** são criadas pelo formulário de lançamento. Em Ajustes, só é possível editar e excluir.
+- **Recorrências** são criadas pelo formulário de lançamento ou em Ajustes, onde também dá para editar e excluir.
 - **Folha no tema escuro:** ganhou um contorno em `divisao`, porque o fundo escurecido fica quase da mesma cor. O `DESIGN.md` ainda não prevê isso.
 
 ## Em aberto
