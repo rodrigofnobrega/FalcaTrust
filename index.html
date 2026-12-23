@@ -5,6 +5,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#151017" media="(prefers-color-scheme: dark)" />
+    <script>
+      // Antes da primeira pintura, para o app não abrir no outro tema. O app reaplica por esta mesma função.
+      window.aplicarTema = (tema) => {
+        const cores = { claro: '#ffffff', escuro: '#151017' }
+        const fixo = Object.hasOwn(cores, tema)
+        if (fixo) document.documentElement.dataset.tema = tema
+        else delete document.documentElement.dataset.tema
+        for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
+          const doAparelho = meta.media.includes('dark') ? 'escuro' : 'claro'
+          meta.content = cores[fixo ? tema : doAparelho]
+        }
+      }
+      try {
+        window.aplicarTema(localStorage.getItem('falcatrust-tema'))
+      } catch {
+        // Armazenamento bloqueado: vale o tema do sistema.
+      }
+    </script>
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/icone.svg" type="image/svg+xml" />

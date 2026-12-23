@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { HashRouter } from 'react-router'
 import { App } from './App'
 import './index.css'
+import { acompanharOutrasAbas } from './tema'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -11,6 +12,8 @@ createRoot(document.getElementById('root')!).render(
     </HashRouter>
   </StrictMode>,
 )
+
+acompanharOutrasAbas()
 
 // Ausentes fora de HTTPS e localhost.
 void navigator.storage?.persist()

@@ -11,6 +11,12 @@ const ANIMACAO = { animationDuration: 480, animationEasing: 'cubic-bezier(0.16,1
 
 const SEM_MARGEM = { top: 0, right: 0, bottom: 0, left: 0 }
 
+// As folgas em cima e dos lados são do balão e do contorno, que passa 2 px da barra.
+const MARGEM_DA_EVOLUCAO = { top: 40, right: 2, bottom: 0, left: 2 }
+
+// `paintOrder` deixa o preenchimento por cima: sobra metade do traço, por fora, sem engrossar nem esconder a barra.
+const BARRA_APONTADA = { stroke: 'var(--color-texto)', strokeWidth: 4, paintOrder: 'stroke' }
+
 const listarNomes = () => db.categorias.toArray()
 
 interface Props {
@@ -93,7 +99,7 @@ function Evolucao({ recorte, pontos }: { recorte: Recorte; pontos: Ponto[] }) {
       <BarChart
         responsive
         data={pontos}
-        margin={{ ...SEM_MARGEM, top: 40 }}
+        margin={MARGEM_DA_EVOLUCAO}
         barCategoryGap={1.5}
         aria-label={`Gastos por ${unidade}. Use as setas para a esquerda e para a direita.`}
         style={{ width: '100%', height: 190 }}
@@ -107,7 +113,7 @@ function Evolucao({ recorte, pontos }: { recorte: Recorte; pontos: Ponto[] }) {
           tickFormatter={(_, posicao) => rotuloDoEixo(recorte, posicao)}
         />
         <Tooltip
-          cursor={{ fill: 'var(--color-superficie)' }}
+          cursor={<MarcaDaPosicao />}
           position={{ y: 0 }}
           isAnimationActive={false}
           content={({ active, payload }) => {
@@ -124,24 +130,33 @@ function Evolucao({ recorte, pontos }: { recorte: Recorte; pontos: Ponto[] }) {
           radius={[4, 4, 0, 0]}
           minPointSize={(gasto) => (gasto ? 3 : 0)}
           fill="var(--color-primaria)"
+          activeBar={BARRA_APONTADA}
           {...ANIMACAO}
         />
       </BarChart>
-      <table className="sr-only">
-        <caption>
-          Gastos por {unidade}, só onde houve gasto
-        </caption>
-        <tbody>
-          {pontos
-            .filter(({ gasto }) => gasto > 0)
-            .map(({ data, gasto }) => (
-              <tr key={data}>
-                <th scope="row">{nomeDoPonto(data)}</th>
-                <td>{formatarReais(gasto)}</td>
-              </tr>
-            ))}
-        </tbody>
-      </table>
+      {/* No `table`, o `sr-only` não recorta o `caption`, que fica fora da caixa da tabela. */}
+      <div className="sr-only">
+        <table>
+          <caption>
+            Gastos por {unidade}, só onde houve gasto
+          </caption>
+          <tbody>
+            {pontos
+              .filter(({ gasto }) => gasto > 0)
+              .map(({ data, gasto }) => (
+                <tr key={data}>
+                  <th scope="row">{nomeDoPonto(data)}</th>
+                  <td>{formatarReais(gasto)}</td>
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   )
+}
+
+/** Ponto sob o eixo, para quem usa o teclado saber onde está mesmo em um dia sem barra. */
+function MarcaDaPosicao({ x = 0, y = 0, width = 0, height = 0 }) {
+  return <circle cx={x + width / 2} cy={y + height + 5} r={2.5} fill="var(--color-texto)" />
 }
