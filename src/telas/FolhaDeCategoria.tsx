@@ -4,55 +4,73 @@ import { Botao } from '../componentes/Botao'
 import { Campo } from '../componentes/Campo'
 import { Confirmacao } from '../componentes/Confirmacao'
 import { Folha } from '../componentes/Folha'
+import { MensagemDeErro } from '../componentes/MensagemDeErro'
+import { SeletorDeTipo } from '../componentes/SeletorDeTipo'
 import { Select } from '../componentes/Select'
-import type { Categoria } from '../db'
+import type { Categoria, Tipo } from '../db'
 
 interface Props {
   /** Ausente ao criar uma nova. */
   categoria?: CategoriaComUso
+  /** Dispensa a pergunta, quando o formulário que pediu a nova já sabe o tipo. */
+  tipoDaNova?: Tipo
+  /** As que podem receber os registros desta, todas do mesmo tipo. */
   outras: Categoria[]
   aoSalvar?: (salva: Categoria) => void
   aoFechar: () => void
 }
 
-export function FolhaDeCategoria({ categoria, outras, aoSalvar, aoFechar }: Props) {
+export function FolhaDeCategoria({ categoria, tipoDaNova, outras, aoSalvar, aoFechar }: Props) {
   const folha = useRef<HTMLDialogElement>(null)
   const campoNome = useRef<HTMLInputElement>(null)
   const gravando = useRef(false)
+  const [tipo, setTipo] = useState<Tipo>(categoria?.tipo ?? tipoDaNova ?? 'saida')
   const [nome, setNome] = useState(categoria?.nome ?? '')
   const [erro, setErro] = useState<string | null>(null)
+  const [falha, setFalha] = useState<string | null>(null)
   const [excluindo, setExcluindo] = useState(false)
+  const uso = categoria && descreverUso(categoria)
 
   async function salvar(evento: SubmitEvent) {
     evento.preventDefault()
     // Um toque duplo tentaria criar de novo e acusaria o nome repetido.
     if (gravando.current || !folha.current?.open) return
     gravando.current = true
+    setFalha(null)
 
     try {
-      const resultado = await salvarCategoria(nome, categoria?.id)
+      const resultado = await salvarCategoria({ tipo, nome }, categoria?.id)
       if (typeof resultado === 'string') {
         setErro(resultado)
         campoNome.current?.focus()
         return
       }
-      aoSalvar?.({ id: resultado, nome: nome.trim() })
+      aoSalvar?.({ id: resultado, tipo, nome: nome.trim() })
       folha.current?.close()
+    } catch {
+      setFalha('O aparelho não deixou gravar. O que você digitou continua aqui: tente de novo.')
     } finally {
       gravando.current = false
     }
   }
 
-  function pedirExclusao(emUso: boolean) {
+  function pedirExclusao() {
     // Sem outra categoria não há destino para escolher, então nem abre a confirmação.
-    if (outras.length === 0 && emUso) return setErro(erroDaExclusao(emUso, outras))
+    if (outras.length === 0 && uso) return setErro(erroDaExclusao(true, outras))
     setExcluindo(true)
+  }
+
+  function mudarTipo(novo: Tipo) {
+    setTipo(novo)
+    // O nome repetido em um tipo pode estar livre no outro.
+    setErro(null)
   }
 
   return (
     <>
       <Folha ref={folha} titulo={categoria ? 'Editar categoria' : 'Nova categoria'} aoFechar={aoFechar}>
-        <form noValidate onSubmit={salvar}>
+        <form noValidate onSubmit={salvar} className="grid gap-4">
+          {!uso && !tipoDaNova && <SeletorDeTipo valor={tipo} aoMudar={mudarTipo} />}
           <Campo rotulo="Nome" erro={erro}>
             {(controle) => (
               <input
@@ -67,10 +85,16 @@ export function FolhaDeCategoria({ categoria, outras, aoSalvar, aoFechar }: Prop
               />
             )}
           </Campo>
-          <div className="mt-6 grid gap-2">
+          {uso && (
+            <p className="text-rotulo text-pretty text-apoio">
+              É de {tipo === 'entrada' ? 'entrada' : 'saída'} e tem {uso}. Só muda de tipo quem não está em uso.
+            </p>
+          )}
+          <div className="mt-2 grid gap-2">
+            {falha && <MensagemDeErro>{falha}</MensagemDeErro>}
             <Botao type="submit">Salvar</Botao>
             {categoria && (
-              <Botao variante="textoPerigo" onClick={() => pedirExclusao(descreverUso(categoria) !== '')}>
+              <Botao variante="textoPerigo" onClick={pedirExclusao}>
                 Excluir categoria
               </Botao>
             )}
@@ -83,6 +107,7 @@ export function FolhaDeCategoria({ categoria, outras, aoSalvar, aoFechar }: Prop
           categoria={categoria}
           outras={outras}
           aoExcluir={() => folha.current?.close()}
+          aoFalhar={() => setFalha('O aparelho não deixou excluir. A categoria continua aqui: tente de novo.')}
           aoFechar={() => setExcluindo(false)}
         />
       )}
@@ -92,9 +117,10 @@ export function FolhaDeCategoria({ categoria, outras, aoSalvar, aoFechar }: Prop
 
 interface PropsDaExclusao extends Required<Pick<Props, 'categoria' | 'outras' | 'aoFechar'>> {
   aoExcluir: () => void
+  aoFalhar: () => void
 }
 
-function ConfirmacaoDeExclusao({ categoria, outras, aoExcluir, aoFechar }: PropsDaExclusao) {
+function ConfirmacaoDeExclusao({ categoria, outras, aoExcluir, aoFalhar, aoFechar }: PropsDaExclusao) {
   const confirmacao = useRef<HTMLDialogElement>(null)
   const campoDestino = useRef<HTMLSelectElement>(null)
   const [destinoId, setDestinoId] = useState<number>()
@@ -102,14 +128,18 @@ function ConfirmacaoDeExclusao({ categoria, outras, aoExcluir, aoFechar }: Props
   const uso = descreverUso(categoria)
 
   async function excluir() {
-    const novoErro = await excluirCategoria(categoria.id, destinoId)
-    if (novoErro) {
-      setErro(novoErro)
-      campoDestino.current?.focus()
-      return
+    try {
+      const novoErro = await excluirCategoria(categoria, destinoId)
+      if (novoErro) {
+        setErro(novoErro)
+        campoDestino.current?.focus()
+        return
+      }
+      aoExcluir()
+    } catch {
+      aoFalhar()
     }
     confirmacao.current?.close()
-    aoExcluir()
   }
 
   return (

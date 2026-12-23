@@ -1,6 +1,7 @@
 import { useLayoutEffect } from 'react'
 import { Navigate, NavLink, Route, Routes } from 'react-router'
 import { Icone, type NomeDoIcone } from './componentes/Icone'
+import { separarCategorias } from './db'
 import { gerarLancamentos } from './recorrencias'
 import { Ajustes } from './telas/Ajustes'
 import { Categorias } from './telas/Categorias'
@@ -20,10 +21,10 @@ export function App() {
 
   // Roda antes das consultas das telas, para o saldo do novo dia já aparecer com as recorrências dele.
   useLayoutEffect(() => {
-    gerarSeVisivel()
+    atualizarSeVisivel()
     // Instalado, o app pode ficar dias aberto em segundo plano.
-    document.addEventListener('visibilitychange', gerarSeVisivel)
-    return () => document.removeEventListener('visibilitychange', gerarSeVisivel)
+    document.addEventListener('visibilitychange', atualizarSeVisivel)
+    return () => document.removeEventListener('visibilitychange', atualizarSeVisivel)
   }, [dataDeHoje])
 
   return (
@@ -61,6 +62,8 @@ export function App() {
   )
 }
 
-function gerarSeVisivel() {
-  if (document.visibilityState === 'visible') gerarLancamentos().catch(reportError)
+function atualizarSeVisivel() {
+  if (document.visibilityState !== 'visible') return
+  separarCategorias().catch(reportError)
+  gerarLancamentos().catch(reportError)
 }

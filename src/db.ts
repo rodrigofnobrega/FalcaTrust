@@ -1,9 +1,12 @@
-import { Dexie, type EntityTable } from 'dexie'
+import { Dexie, type EntityTable, type Transaction } from 'dexie'
+import { separarPorTipo } from './separacao'
 
 export type Tipo = 'entrada' | 'saida'
 
 export interface Categoria {
   id: number
+  tipo: Tipo
+  /** Único entre as do mesmo tipo. */
   nome: string
 }
 
@@ -56,3 +59,31 @@ db.version(1).stores({
 db.version(2).stores({
   ajusteDoSaldo: 'mes',
 })
+
+db.version(3)
+  .stores({
+    // Ninguém busca só por `nome`. Sem ele aqui, uma aba aberta na versão 2 o criaria de novo, e único.
+    categorias: '++id, &[tipo+nome], nome',
+  })
+  .upgrade(separarNaTransacao)
+
+/**
+ * Refaz a separação por tipo no que uma aba aberta na versão 2 gravou depois da atualização:
+ * categorias sem tipo e registros ligados à do outro. Sem nada disso, não grava.
+ */
+export function separarCategorias(): Promise<void> {
+  return db.transaction('rw', db.categorias, db.lancamentos, db.recorrencias, separarNaTransacao)
+}
+
+async function separarNaTransacao(transacao: Transaction): Promise<void> {
+  const antes = {
+    categorias: await transacao.table('categorias').toArray(),
+    lancamentos: await transacao.table('lancamentos').toArray(),
+    recorrencias: await transacao.table('recorrencias').toArray(),
+  }
+  const depois = separarPorTipo(antes)
+
+  for (const nome of ['categorias', 'lancamentos', 'recorrencias'] as const) {
+    await transacao.table(nome).bulkPut(depois[nome].filter((registro, indice) => registro !== antes[nome][indice]))
+  }
+}

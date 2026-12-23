@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import type { Lancamento, Tipo } from './db'
+import type { Categoria, Lancamento, Tipo } from './db'
 import { evolucaoDosGastos, gastosPorCategoria, nomeDoPonto, rotuloDoEixo } from './graficos'
 import { periodoDe, totaisDe, type Recorte } from './periodo'
 
@@ -11,10 +11,10 @@ afterEach(() => {
   vi.unstubAllEnvs()
 })
 
-const categorias = [
-  { id: 1, nome: 'Mercado' },
-  { id: 2, nome: 'Moradia' },
-  { id: 3, nome: 'Salário' },
+const categorias: Categoria[] = [
+  { id: 1, tipo: 'saida', nome: 'Mercado' },
+  { id: 2, tipo: 'saida', nome: 'Moradia' },
+  { id: 3, tipo: 'entrada', nome: 'Salário' },
 ]
 
 function lancar(data: string, valor: number, categoriaId = 1, tipo: Tipo = 'saida'): Lancamento {

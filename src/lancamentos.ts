@@ -15,13 +15,14 @@ export function rascunhoEm(data: string): Rascunho {
 
 /** Diz o que corrigir em cada campo, ou null se o lançamento puder ser salvo. */
 export function errosDoLancamento(
-  { valor, data, categoriaId }: Rascunho,
+  { tipo, valor, data, categoriaId }: Rascunho,
   categorias: Categoria[],
 ): ErrosDoLancamento | null {
   const erros: ErrosDoLancamento = {}
+  const doTipo = categorias.filter((categoria) => categoria.tipo === tipo)
   if (valor <= 0) erros.valor = 'Valor zerado não engana ninguém. Digite quanto foi.'
   if (!isValid(parseISO(data))) erros.data = 'Toda falcatrua tem data. Escolha o dia.'
-  if (!categorias.some(({ id }) => id === categoriaId)) erros.categoriaId = erroDaCategoria(categorias)
+  if (!doTipo.some(({ id }) => id === categoriaId)) erros.categoriaId = erroDaCategoria(doTipo)
   return Object.keys(erros).length > 0 ? erros : null
 }
 

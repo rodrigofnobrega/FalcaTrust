@@ -4,11 +4,13 @@ import { Botao } from '../componentes/Botao'
 import { Campo } from '../componentes/Campo'
 import { Icone } from '../componentes/Icone'
 import { Select } from '../componentes/Select'
-import type { Categoria } from '../db'
+import type { Categoria, Tipo } from '../db'
 import { FolhaDeCategoria } from './FolhaDeCategoria'
 
 interface Props {
   categorias: Categoria[]
+  /** Só aparecem as categorias dele, e a nova já nasce com ele. */
+  tipo: Tipo
   valor?: number
   erro?: string
   aoMudar: (categoriaId: number) => void
@@ -18,11 +20,11 @@ interface Props {
  * Campo Categoria com a criação de uma nova. A folha vem separada porque precisa ficar fora da
  * folha do formulário: no React, o envio e o fechamento dela subiriam até ele.
  */
-export function useCampoDeCategoria({ categorias, valor, erro, aoMudar }: Props) {
+export function useCampoDeCategoria({ categorias, tipo, valor, erro, aoMudar }: Props) {
   const controleAtual = useRef<HTMLElement | null>(null)
   const [criando, setCriando] = useState(false)
   const [nova, setNova] = useState<Categoria>()
-  const opcoes = comANova(categorias, nova)
+  const opcoes = comANova(categorias, nova).filter((categoria) => categoria.tipo === tipo)
 
   function guardarControle(elemento: HTMLElement | null) {
     controleAtual.current = elemento
@@ -79,6 +81,7 @@ export function useCampoDeCategoria({ categorias, valor, erro, aoMudar }: Props)
 
   const folha = criando && (
     <FolhaDeCategoria
+      tipoDaNova={tipo}
       outras={opcoes}
       aoSalvar={escolherNova}
       aoFechar={() => {

@@ -3,6 +3,9 @@ import { hoje, paraIso } from './datas'
 import { db, type Lancamento, type Recorrencia } from './db'
 import { errosDoLancamento, limparDescricao, salvarLancamento, type ErrosDoLancamento, type Rascunho } from './lancamentos'
 
+/** Recorrência em edição, que fica sem categoria ao trocar de tipo. */
+export type RecorrenciaEmEdicao = Omit<Recorrencia, 'categoriaId'> & Pick<Rascunho, 'categoriaId'>
+
 /** O que uma recorrência gera, com a `ultimaDataGerada` que impede gerar de novo. */
 interface Geracao {
   lancamentos: Omit<Lancamento, 'id'>[]
@@ -66,7 +69,7 @@ export function salvarLancamentoRecorrente(rascunho: Rascunho): Promise<ErrosDoL
 }
 
 /** Muda os próximos lançamentos da recorrência. Devolve os erros que impediram, ou null. */
-export function salvarRecorrencia(recorrencia: Recorrencia): Promise<ErrosDoLancamento | null> {
+export function salvarRecorrencia(recorrencia: RecorrenciaEmEdicao): Promise<ErrosDoLancamento | null> {
   const { id, tipo, valor, categoriaId, descricao, diaDoMes, ultimaDataGerada } = recorrencia
 
   return db.transaction('rw', db.recorrencias, db.lancamentos, db.categorias, async () => {

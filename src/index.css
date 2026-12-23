@@ -232,11 +232,19 @@
       }
     }
 
+    optgroup {
+      color: var(--color-apoio);
+      font-size: var(--text-rotulo);
+      font-weight: 600;
+    }
+
     option {
       min-height: 44px;
       padding-inline: 12px;
       border-radius: var(--radius-interno);
       color: var(--color-texto);
+      font-size: var(--text-corpo);
+      font-weight: 400;
       white-space: normal;
       overflow-wrap: anywhere;
     }
