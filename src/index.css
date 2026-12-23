@@ -83,6 +83,7 @@
   --tempo-estado: 200ms;
   --tempo-tela: 320ms;
   --tempo-valor: 480ms;
+  --icone-confirma: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E");
 }
 
 :root[data-tema="claro"] {
@@ -232,12 +233,6 @@
       }
     }
 
-    optgroup {
-      color: var(--color-apoio);
-      font-size: var(--text-rotulo);
-      font-weight: 600;
-    }
-
     option {
       min-height: 44px;
       padding-inline: 12px;
@@ -271,8 +266,18 @@
       width: 20px;
       height: 20px;
       background: currentColor;
-      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E");
+      mask: var(--icone-confirma);
     }
+  }
+
+  /* O mesmo sinal da opção escolhida no select. */
+  [role="option"][aria-selected="true"]::after {
+    content: "";
+    flex: none;
+    width: 20px;
+    height: 20px;
+    background: currentColor;
+    mask: var(--icone-confirma);
   }
 
   @media (prefers-reduced-motion: reduce) {

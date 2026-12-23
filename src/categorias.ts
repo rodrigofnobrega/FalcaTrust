@@ -62,6 +62,21 @@ export function comANova(categorias: Categoria[], nova?: Categoria): Categoria[]
   return [...categorias, nova]
 }
 
+/** As que têm o trecho em qualquer parte do nome, sem diferenciar caixa nem acentos. */
+export function buscarCategorias<C extends Categoria>(categorias: C[], busca: string): C[] {
+  const trecho = simplificar(busca)
+  return categorias.filter(({ nome }) => simplificar(nome).includes(trecho))
+}
+
+function simplificar(texto: string): string {
+  return texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim()
+}
+
+export function descreverResultado(total: number): string {
+  if (total === 0) return 'Nenhum suspeito com esse nome. Troque ou limpe a busca.'
+  return plural(total, 'categoria encontrada', 'categorias encontradas')
+}
+
 export async function listarCategorias(): Promise<CategoriaComUso[]> {
   const categorias = await db.categorias.toArray()
   const comUso = await Promise.all(
