@@ -29,6 +29,10 @@ O build de produção é um PWA: pode ser instalado na tela inicial e, depois do
 
 Uma nova versão é baixada em segundo plano quando o app abre com internet e passa a valer depois que ele é fechado e aberto de novo. Recarregar a página não basta. Os lançamentos ficam no IndexedDB, que a atualização não altera.
 
+## Backup
+
+Em Ajustes, "Exportar dados" baixa um arquivo `falcatrust-AAAA-MM-DD.json` com categorias, lançamentos e recorrências. "Importar dados" confere o arquivo e, depois de uma confirmação, troca tudo o que está no aparelho pelo conteúdo dele.
+
 ## Publicação
 
 O app fica em https://rodrigofnobrega.github.io/FalcaTrust/. Cada atualização da `main` publica uma nova versão pelo workflow `.github/workflows/publicar.yml`, desde que lint, tipos e testes passem.
