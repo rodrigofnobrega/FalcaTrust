@@ -5,7 +5,7 @@ export interface Ponto {
 
 type Retangulo = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>
 
-function estaFora({ clientX, clientY }: Ponto, { left, right, top, bottom }: Retangulo, encostaEmbaixo: boolean) {
+export function estaFora({ clientX, clientY }: Ponto, { left, right, top, bottom }: Retangulo, encostaEmbaixo: boolean) {
   if (clientX < left || clientX > right || clientY < top) return true
   return !encostaEmbaixo && clientY > bottom
 }

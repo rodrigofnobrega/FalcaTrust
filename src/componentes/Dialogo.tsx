@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ComponentProps, type PointerEvent, type RefObject, type SyntheticEvent } from 'react'
 import { useAreaVisivel } from '../areaVisivel'
 import { protegerOQueEstaAtras, toqueFecha, type Ponto } from '../tocarFora'
+import { travarPagina } from '../travarPagina'
 
 // Uma vez para o app todo: há listas e calendários também fora de diálogos.
 protegerOQueEstaAtras()
@@ -18,8 +19,11 @@ export interface PropsDoDialogo {
  */
 export function Dialogo({ ref, aoFechar, ...props }: PropsDoDialogo & Omit<ComponentProps<'dialog'>, 'ref'>) {
   useEffect(() => {
-    ref.current?.showModal()
-    ref.current?.querySelector<HTMLElement>('[data-foco]')?.focus()
+    const dialogo = ref.current!
+    const destravar = travarPagina(dialogo)
+    dialogo.showModal()
+    dialogo.querySelector<HTMLElement>('[data-foco]')?.focus()
+    return destravar
   }, [ref])
   useAreaVisivel(ref)
   const inicio = useRef<Ponto>(null)
