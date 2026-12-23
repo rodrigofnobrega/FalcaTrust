@@ -1,4 +1,4 @@
-import { useCallback, useId, useState } from 'react'
+import { lazy, Suspense, useCallback, useId, useState } from 'react'
 import { BOTAO_DE_ICONE } from '../componentes/Botao'
 import { Cabecalho } from '../componentes/Cabecalho'
 import { Calendario } from '../componentes/Calendario'
@@ -10,6 +10,8 @@ import { hoje } from '../datas'
 import { andarPeriodo, listarLancamentosDoPeriodo, nomeDoPeriodo, periodoDe, totaisDe, type Recorte } from '../periodo'
 import { useConsulta } from '../useConsulta'
 import { BotaoLancar } from './BotaoLancar'
+
+const Graficos = lazy(() => import('../componentes/Graficos'))
 
 const RECORTES: { valor: Recorte; texto: string }[] = [
   { valor: 'dia', texto: 'Dia' },
@@ -89,6 +91,11 @@ export function Resumo() {
           titulo="Nenhuma falcatrua por aqui"
           texto="Ou você foi santo neste período, ou falta lançar alguma coisa."
         />
+      )}
+      {lancamentos && lancamentos.length > 0 && (
+        <Suspense>
+          <Graficos recorte={recorte} periodo={{ inicio, fim }} lancamentos={lancamentos} />
+        </Suspense>
       )}
 
       <BotaoLancar />
