@@ -31,14 +31,28 @@ export interface Recorrencia {
   ultimaDataGerada: string
 }
 
+/** O que o saldo informado tem além dos lançamentos do mês. O saldo em si é sempre calculado. */
+export interface AjusteDoSaldo {
+  /** AAAA-MM. Nos outros meses, o ajuste não vale. */
+  mes: string
+  /** Inteiro em centavos, que pode ser negativo. */
+  valor: number
+}
+
 export const db = new Dexie('falcatrust') as Dexie & {
   categorias: EntityTable<Categoria, 'id'>
   lancamentos: EntityTable<Lancamento, 'id'>
   recorrencias: EntityTable<Recorrencia, 'id'>
+  /** Vazia, ou só com o último informado. */
+  ajusteDoSaldo: EntityTable<AjusteDoSaldo, 'mes'>
 }
 
 db.version(1).stores({
   categorias: '++id, &nome',
   lancamentos: '++id, data, categoriaId',
   recorrencias: '++id, categoriaId',
+})
+
+db.version(2).stores({
+  ajusteDoSaldo: 'mes',
 })

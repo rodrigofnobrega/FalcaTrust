@@ -30,6 +30,12 @@ export function descreverUso({ lancamentos, recorrencias }: CategoriaComUso): st
   return partes.join(' e ')
 }
 
+/** Inclui a recém-criada enquanto a consulta não a traz, para o campo não ficar vazio. */
+export function comANova(categorias: Categoria[], nova?: Categoria): Categoria[] {
+  if (!nova || categorias.some(({ id }) => id === nova.id)) return categorias
+  return [...categorias, nova]
+}
+
 export async function listarCategorias(): Promise<CategoriaComUso[]> {
   const categorias = await db.categorias.toArray()
   const comUso = await Promise.all(
@@ -42,16 +48,17 @@ export async function listarCategorias(): Promise<CategoriaComUso[]> {
   return comUso.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
 }
 
-/** Cria a categoria, ou renomeia a do `id`. Devolve o erro que impediu, ou null. */
-export function salvarCategoria(nome: string, id?: number): Promise<string | null> {
+/** Cria a categoria, ou renomeia a do `id`. Devolve o id dela, ou o erro que impediu. */
+export function salvarCategoria(nome: string, id?: number): Promise<number | string> {
   const limpo = nome.trim()
 
   return db.transaction('rw', db.categorias, async () => {
     const erro = erroDoNome(limpo, await outrasAlemDe(id))
     if (erro) return erro
 
-    await (id === undefined ? db.categorias.add({ nome: limpo }) : db.categorias.update(id, { nome: limpo }))
-    return null
+    if (id === undefined) return db.categorias.add({ nome: limpo })
+    await db.categorias.update(id, { nome: limpo })
+    return id
   })
 }
 

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { descreverUso, erroDaExclusao, erroDoNome } from './categorias'
+import { comANova, descreverUso, erroDaExclusao, erroDoNome } from './categorias'
 
 const mercado = { id: 1, nome: 'Mercado' }
 const saude = { id: 2, nome: 'Saúde' }
@@ -38,4 +38,14 @@ test.each([
   [3, 1, '3 lançamentos e 1 recorrência'],
 ])('descreve o uso de %i lançamentos e %i recorrências', (lancamentos, recorrencias, esperado) => {
   expect(descreverUso({ ...mercado, lancamentos, recorrencias })).toBe(esperado)
+})
+
+test('mostra a categoria recém-criada antes de a consulta trazê-la', () => {
+  expect(comANova([], saude)).toEqual([saude])
+  expect(comANova([mercado], saude)).toEqual([mercado, saude])
+})
+
+test('não repete a categoria nova quando a consulta já a traz', () => {
+  expect(comANova([mercado, saude], saude)).toEqual([mercado, saude])
+  expect(comANova([mercado])).toEqual([mercado])
 })

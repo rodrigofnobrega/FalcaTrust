@@ -11,23 +11,36 @@ interface Props {
   /** Ausente ao criar uma nova. */
   categoria?: CategoriaComUso
   outras: Categoria[]
+  aoSalvar?: (salva: Categoria) => void
   aoFechar: () => void
 }
 
-export function FolhaDeCategoria({ categoria, outras, aoFechar }: Props) {
+export function FolhaDeCategoria({ categoria, outras, aoSalvar, aoFechar }: Props) {
   const folha = useRef<HTMLDialogElement>(null)
   const campoNome = useRef<HTMLInputElement>(null)
+  const gravando = useRef(false)
   const [nome, setNome] = useState(categoria?.nome ?? '')
   const [erro, setErro] = useState<string | null>(null)
   const [excluindo, setExcluindo] = useState(false)
 
   async function salvar(evento: SubmitEvent) {
     evento.preventDefault()
-    const novoErro = await salvarCategoria(nome, categoria?.id)
-    if (!novoErro) return folha.current?.close()
+    // Um toque duplo tentaria criar de novo e acusaria o nome repetido.
+    if (gravando.current || !folha.current?.open) return
+    gravando.current = true
 
-    setErro(novoErro)
-    campoNome.current?.focus()
+    try {
+      const resultado = await salvarCategoria(nome, categoria?.id)
+      if (typeof resultado === 'string') {
+        setErro(resultado)
+        campoNome.current?.focus()
+        return
+      }
+      aoSalvar?.({ id: resultado, nome: nome.trim() })
+      folha.current?.close()
+    } finally {
+      gravando.current = false
+    }
   }
 
   function pedirExclusao(emUso: boolean) {
@@ -77,7 +90,7 @@ export function FolhaDeCategoria({ categoria, outras, aoFechar }: Props) {
   )
 }
 
-interface PropsDaExclusao extends Required<Props> {
+interface PropsDaExclusao extends Required<Pick<Props, 'categoria' | 'outras' | 'aoFechar'>> {
   aoExcluir: () => void
 }
 
