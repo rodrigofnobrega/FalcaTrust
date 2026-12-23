@@ -7,6 +7,7 @@ import { Campo } from '../componentes/Campo'
 import { Confirmacao } from '../componentes/Confirmacao'
 import { Folha } from '../componentes/Folha'
 import { MensagemDeErro } from '../componentes/MensagemDeErro'
+import { Presenca } from '../componentes/Presenca'
 import { SeletorDeTipo } from '../componentes/SeletorDeTipo'
 import { Select } from '../componentes/Select'
 import type { Categoria, Tipo } from '../db'
@@ -91,8 +92,10 @@ export function FolhaDeCategoria({ categoria, tipoDaNova, outras, aoSalvar, aoFe
   return (
     <>
       <Folha ref={folha} titulo={categoria ? 'Editar categoria' : 'Nova categoria'} aoFechar={aoFechar}>
-        <form noValidate onSubmit={salvar} className="grid gap-4">
-          {recuperado && <AvisoDeRascunho aoDescartar={descartarRascunho} />}
+        <form noValidate onSubmit={salvar} className="flex flex-col gap-4">
+          <Presenca className="abre -mb-4 *:pb-4">
+            {recuperado && <AvisoDeRascunho aoDescartar={descartarRascunho} />}
+          </Presenca>
           {!uso && !tipoDaNova && <SeletorDeTipo valor={tipo} aoMudar={mudarTipo} />}
           <Campo rotulo="Nome" erro={erro}>
             {(controle) => (
@@ -113,8 +116,8 @@ export function FolhaDeCategoria({ categoria, tipoDaNova, outras, aoSalvar, aoFe
               É de {tipo === 'entrada' ? 'entrada' : 'saída'} e tem {uso}. Só muda de tipo quem não está em uso.
             </p>
           )}
-          <div className="mt-2 grid gap-2">
-            {falha && <MensagemDeErro>{falha}</MensagemDeErro>}
+          <div className="mt-2 flex flex-col gap-2">
+            <Presenca className="abre -mb-2 *:pb-2">{falha && <MensagemDeErro>{falha}</MensagemDeErro>}</Presenca>
             <Botao type="submit">Salvar</Botao>
             {categoria && (
               <Botao variante="textoPerigo" onClick={pedirExclusao}>

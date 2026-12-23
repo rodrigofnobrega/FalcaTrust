@@ -10,6 +10,7 @@ import { CampoDeValor } from '../componentes/CampoDeValor'
 import { Confirmacao } from '../componentes/Confirmacao'
 import { Folha } from '../componentes/Folha'
 import { MensagemDeErro } from '../componentes/MensagemDeErro'
+import { Presenca } from '../componentes/Presenca'
 import { Select } from '../componentes/Select'
 import { SeletorDeTipo } from '../componentes/SeletorDeTipo'
 import { descreverData, hoje } from '../datas'
@@ -55,6 +56,7 @@ export function FolhaDeRecorrencia({ recorrencia, categorias, aoFechar }: Props)
   const [erros, setErros] = useState<ErrosDoLancamento>({})
   const [falha, setFalha] = useState<string | null>(null)
   const [excluindo, setExcluindo] = useState(false)
+  const mesCurto = avisoDeMesCurto(rascunho.diaDoMes)
 
   function mudar<Nome extends keyof RecorrenciaEmEdicao>(nome: Nome, valor: RecorrenciaEmEdicao[Nome]) {
     definir({ ...rascunho, [nome]: valor })
@@ -106,8 +108,10 @@ export function FolhaDeRecorrencia({ recorrencia, categorias, aoFechar }: Props)
   return (
     <>
       <Folha ref={folha} titulo={recorrencia ? 'Editar recorrência' : 'Nova recorrência'} aoFechar={aoFechar}>
-        <form noValidate onSubmit={salvar} className="grid gap-4">
-          {recuperado && <AvisoDeRascunho aoDescartar={descartarRascunho} />}
+        <form noValidate onSubmit={salvar} className="flex flex-col gap-4">
+          <Presenca className="abre -mb-4 *:pb-4">
+            {recuperado && <AvisoDeRascunho aoDescartar={descartarRascunho} />}
+          </Presenca>
           <SeletorDeTipo valor={rascunho.tipo} aoMudar={mudarTipo} />
           <CampoDeValor
             rotulo="Valor"
@@ -144,14 +148,16 @@ export function FolhaDeRecorrencia({ recorrencia, categorias, aoFechar }: Props)
               />
             )}
           </Campo>
-          <p aria-live="polite" className="text-rotulo text-pretty text-apoio">
-            {recorrencia
-              ? 'Vale só para os próximos. O que já foi lançado fica como está.'
-              : `Primeiro lançamento: ${descreverData(primeiroLancamento(rascunho.diaDoMes, hoje()))}.`}{' '}
-            {avisoDeMesCurto(rascunho.diaDoMes)}
-          </p>
-          <div className="mt-2 grid gap-2">
-            {falha && <MensagemDeErro>{falha}</MensagemDeErro>}
+          <div aria-live="polite" className="text-rotulo text-pretty text-apoio">
+            <p>
+              {recorrencia
+                ? 'Vale só para os próximos. O que já foi lançado fica como está.'
+                : `Primeiro lançamento: ${descreverData(primeiroLancamento(rascunho.diaDoMes, hoje()))}.`}
+            </p>
+            <Presenca className="abre">{mesCurto && <p>{mesCurto}</p>}</Presenca>
+          </div>
+          <div className="mt-2 flex flex-col gap-2">
+            <Presenca className="abre -mb-2 *:pb-2">{falha && <MensagemDeErro>{falha}</MensagemDeErro>}</Presenca>
             <Botao type="submit">Salvar</Botao>
             {recorrencia && (
               <Botao variante="textoPerigo" onClick={() => setExcluindo(true)}>

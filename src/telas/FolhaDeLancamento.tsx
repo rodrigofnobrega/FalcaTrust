@@ -13,6 +13,7 @@ import { Confirmacao } from '../componentes/Confirmacao'
 import { Folha } from '../componentes/Folha'
 import { Interruptor } from '../componentes/Interruptor'
 import { MensagemDeErro } from '../componentes/MensagemDeErro'
+import { Presenca } from '../componentes/Presenca'
 import { SeletorDeTipo } from '../componentes/SeletorDeTipo'
 import { hoje } from '../datas'
 import { db, type Categoria, type Lancamento, type Tipo } from '../db'
@@ -122,8 +123,10 @@ export function FolhaDeLancamento({ lancamento, categorias, aoFechar }: Props) {
   return (
     <>
       <Folha ref={folha} titulo={lancamento ? 'Editar lançamento' : 'Novo lançamento'} aoFechar={aoFechar}>
-        <form noValidate onSubmit={salvarEFechar} className="grid gap-4">
-          {recuperado && <AvisoDeRascunho aoDescartar={descartarRascunho} />}
+        <form noValidate onSubmit={salvarEFechar} className="flex flex-col gap-4">
+          <Presenca className="abre -mb-4 *:pb-4">
+            {recuperado && <AvisoDeRascunho aoDescartar={descartarRascunho} />}
+          </Presenca>
           <SeletorDeTipo valor={rascunho.tipo} aoMudar={mudarTipo} />
           <CampoDeValor
             ref={campoValor}
@@ -159,8 +162,8 @@ export function FolhaDeLancamento({ lancamento, categorias, aoFechar }: Props) {
               aoMudar={(ligado) => definir({ ...valores, repetir: ligado })}
             />
           )}
-          <div className="mt-2 grid gap-2">
-            {falha && <MensagemDeErro>{falha}</MensagemDeErro>}
+          <div className="mt-2 flex flex-col gap-2">
+            <Presenca className="abre -mb-2 *:pb-2">{falha && <MensagemDeErro>{falha}</MensagemDeErro>}</Presenca>
             <Botao type="submit">Salvar</Botao>
             {lancamento ? (
               <Botao variante="textoPerigo" onClick={() => setExcluindo(true)}>

@@ -75,6 +75,18 @@
       visibility: hidden;
     }
   }
+
+  @keyframes recorta {
+    from, to {
+      overflow-y: clip;
+    }
+  }
+
+  @keyframes destaca {
+    from, 40% {
+      opacity: 1;
+    }
+  }
 }
 
 :root {
@@ -285,6 +297,131 @@
     [popover],
     .animate-aviso {
       --fora: none !important;
+    }
+  }
+}
+
+@layer components {
+  /*
+   * Os filhos do `Presenca`. `data-novo` apareceu depois da primeira vez, e `data-saindo` espera a animação acabar.
+   * As variáveis recomeçam em cada um para não virem da folha, da tela ou da linha em volta.
+   */
+  .presenca {
+    --entra: var(--tempo-estado);
+    --sai: var(--tempo-toque);
+    --espera: 0s;
+    --fora: none;
+    transition-property: opacity, transform;
+    transition-duration: var(--entra);
+    transition-delay: var(--espera);
+    transition-timing-function: var(--ease-entrada);
+  }
+
+  .presenca[data-saindo] {
+    opacity: 0;
+    transition-duration: var(--sai);
+    transition-timing-function: var(--ease-saida);
+  }
+
+  @starting-style {
+    .presenca[data-novo] {
+      opacity: 0;
+      transform: var(--fora);
+    }
+  }
+
+  /* Abre e fecha o próprio espaço, para o que vem depois deslizar em vez de pular. */
+  .abre {
+    display: grid;
+    grid-template: 1fr / minmax(0, 1fr);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .abre {
+      transition-property: opacity, grid-template-rows;
+    }
+
+    .abre > * {
+      min-height: 0;
+    }
+
+    .abre[data-novo]:not([data-saindo]) > * {
+      animation: recorta var(--entra) var(--espera) backwards;
+    }
+
+    .abre[data-saindo] {
+      grid-template-rows: 0fr;
+    }
+
+    .abre[data-saindo] > * {
+      overflow-y: clip;
+    }
+
+    @starting-style {
+      .abre[data-novo] {
+        grid-template-rows: 0fr;
+      }
+    }
+  }
+
+  /* Item de lista, que espera a folha sair da frente. O novo ganha um destaque que some. */
+  .linha {
+    --entra: var(--tempo-tela);
+    --sai: var(--tempo-estado);
+    --espera: var(--tempo-estado);
+  }
+
+  li.linha > * {
+    position: relative;
+    isolation: isolate;
+  }
+
+  li.linha[data-novo] > *::before,
+  .linha[data-novo] li.linha > *::before {
+    content: "";
+    position: absolute;
+    inset: 0 -12px;
+    z-index: -1;
+    border-radius: var(--radius-base);
+    background: var(--color-selecao);
+    opacity: 0;
+    animation: destaca 1.4s var(--ease-troca) var(--espera);
+  }
+
+  /* Um bloco no lugar do outro: o que sai deixa o fluxo e some por cima. O pai precisa ser `relative`. */
+  .troca {
+    --entra: var(--tempo-tela);
+  }
+
+  .troca[data-saindo] {
+    position: absolute;
+    inset-inline: 0;
+  }
+
+  /* A que sai fica onde estava, embora a rolagem já seja a da nova. */
+  .tela {
+    --fora: translateX(calc(var(--sentido) * 32px));
+  }
+
+  .tela[data-saindo] {
+    top: var(--rolagem);
+  }
+
+  /* Guarda o lugar do que ainda carrega, sem mostrar número nenhum. O pai marca a espera com `inert`. */
+  .espera {
+    transition: opacity var(--tempo-tela) var(--ease-entrada), visibility var(--tempo-tela) var(--ease-entrada);
+  }
+
+  .espera[inert] {
+    opacity: 0;
+    visibility: hidden;
+    transition-duration: var(--tempo-toque);
+    transition-timing-function: var(--ease-saida);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tela {
+      --fora: none;
     }
   }
 }

@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { Presenca } from './Presenca'
 
 interface Props {
   rotulo: string
@@ -25,9 +26,9 @@ export function Interruptor({ rotulo, dica, ligado, aoMudar }: Props) {
           className="h-7 w-12 shrink-0 cursor-pointer appearance-none rounded-pilula bg-controle p-[3px] transition-colors duration-(--tempo-estado) ease-troca before:block before:size-5.5 before:rounded-full before:bg-white before:transition-transform before:duration-(--tempo-estado) before:ease-entrada checked:bg-primaria checked:before:translate-x-5 motion-reduce:before:transition-none"
         />
       </label>
-      <p id={idDaDica} aria-live="polite" className="text-rotulo text-pretty text-apoio">
-        {dica}
-      </p>
+      <div id={idDaDica} aria-live="polite" className="text-rotulo text-pretty text-apoio">
+        <Presenca className="abre">{dica && <p>{dica}</p>}</Presenca>
+      </div>
     </div>
   )
 }

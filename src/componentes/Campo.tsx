@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react'
 import { MensagemDeErro } from './MensagemDeErro'
+import { Presenca } from './Presenca'
 
 const CAIXA =
   'min-h-12 w-full rounded-base border border-controle bg-fundo px-3.5 caret-ativo transition duration-(--tempo-toque) ease-troca ' +
@@ -29,7 +30,7 @@ export function Campo({ rotulo, dica, erro, children }: Props) {
   const idDaDica = `${id}-dica`
 
   return (
-    <div className="grid gap-1.5">
+    <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-rotulo font-semibold">
         {rotulo}
       </label>
@@ -39,7 +40,9 @@ export function Campo({ rotulo, dica, erro, children }: Props) {
         'aria-invalid': erro ? true : undefined,
         'aria-describedby': [erro && idDoErro, dica && idDaDica].filter(Boolean).join(' ') || undefined,
       })}
-      {erro && <MensagemDeErro id={idDoErro}>{erro}</MensagemDeErro>}
+      <Presenca className="abre -mt-1.5 *:pt-1.5">
+        {erro && <MensagemDeErro id={idDoErro}>{erro}</MensagemDeErro>}
+      </Presenca>
       {dica && (
         <p id={idDaDica} className="mt-1.5 text-rotulo text-pretty text-apoio">
           {dica}

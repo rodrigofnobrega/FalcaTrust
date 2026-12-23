@@ -6,6 +6,7 @@ import { paraIso } from '../datas'
 import type { Recorte } from '../periodo'
 import { BOTAO_DE_ICONE } from './Botao'
 import { Icone } from './Icone'
+import { Presenca } from './Presenca'
 
 const DIAS_DA_SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
 
@@ -157,25 +158,27 @@ function Painel({ recorte = 'dia', valor, aoEscolher }: PropsDoPainel) {
         </button>
       </div>
       {/* Altura de seis semanas, para as setas não saírem do lugar ao trocar de mês. */}
-      <div onKeyDown={mover} className="h-74">
-        {nivel === 'dias' && recorte === 'semana' && <GradeDeSemanas {...grade} />}
-        {nivel === 'dias' && recorte !== 'semana' && <GradeDeDias {...grade} />}
-        {nivel === 'meses' && (
-          <GradeDePeriodos
-            {...grade}
-            datas={mesesDoAno(foco)}
-            mesmoPeriodo={isSameMonth}
-            nomear={(data) => nomeDoMes.format(data)}
-          />
-        )}
-        {nivel === 'anos' && (
-          <GradeDePeriodos
-            {...grade}
-            datas={anosDaPagina(foco)}
-            mesmoPeriodo={isSameYear}
-            nomear={(data) => String(data.getFullYear())}
-          />
-        )}
+      <div onKeyDown={mover} className="relative h-74">
+        <Presenca className="troca h-full *:h-full">
+          {nivel === 'dias' && recorte === 'semana' && <GradeDeSemanas {...grade} />}
+          {nivel === 'dias' && recorte !== 'semana' && <GradeDeDias {...grade} />}
+          {nivel === 'meses' && (
+            <GradeDePeriodos
+              {...grade}
+              datas={mesesDoAno(foco)}
+              mesmoPeriodo={isSameMonth}
+              nomear={(data) => nomeDoMes.format(data)}
+            />
+          )}
+          {nivel === 'anos' && (
+            <GradeDePeriodos
+              {...grade}
+              datas={anosDaPagina(foco)}
+              mesmoPeriodo={isSameYear}
+              nomear={(data) => String(data.getFullYear())}
+            />
+          )}
+        </Presenca>
       </div>
     </div>
   )
@@ -329,7 +332,7 @@ function corDaCelula(escolhida: boolean, atual: boolean): string {
   return 'hover:bg-superficie'
 }
 
-/** Só a célula em foco entra na ordem do Tab. */
+/** Só a célula em foco entra na ordem do Tab. A grade que ainda está sumindo também tem a dela. */
 function focarCelula(painel: HTMLElement | null) {
-  painel?.querySelector<HTMLElement>('[tabindex="0"]')?.focus()
+  painel?.querySelector<HTMLElement>('[tabindex="0"]:not([inert] *)')?.focus()
 }
