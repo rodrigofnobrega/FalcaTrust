@@ -9,8 +9,8 @@ export function useConsulta<T>(consulta: () => Promise<T>): T | undefined {
   const [resultado, setResultado] = useState<T>()
 
   useEffect(() => {
-    // Sem `reportError`, o Dexie engoliria o erro.
-    const assinatura = liveQuery(consulta).subscribe(setResultado, reportError)
+    // Sem `reportError`, o Dexie engoliria o erro. Solto, ele receberia o `this` do Dexie e falharia.
+    const assinatura = liveQuery(consulta).subscribe(setResultado, (erro) => reportError(erro))
     return () => assinatura.unsubscribe()
   }, [consulta])
 
