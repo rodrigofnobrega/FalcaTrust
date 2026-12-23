@@ -2,6 +2,7 @@ import * as z from 'zod/mini'
 import { erroDoNome } from './categorias'
 import { hoje } from './datas'
 import { db, type AjusteDoSaldo, type Categoria, type Lancamento, type Recorrencia } from './db'
+import { apagarTodosOsRascunhos } from './rascunhos'
 import { gerarLancamentos } from './recorrencias'
 import { separarPorTipo, type CategoriaSemTipo } from './separacao'
 
@@ -106,6 +107,8 @@ export async function importarDados({ categorias, lancamentos, recorrencias, aju
     await db.recorrencias.bulkAdd(recorrencias)
     if (ajusteDoSaldo) await db.ajusteDoSaldo.add(ajusteDoSaldo)
   })
+  // Os ids agora são os do arquivo, e um rascunho apareceria em outro registro.
+  apagarTodosOsRascunhos()
   // Os dados já entraram. Se falhar, a geração roda de novo quando o app for aberto.
   await gerarLancamentos().catch(reportError)
 }

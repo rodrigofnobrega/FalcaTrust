@@ -1,8 +1,10 @@
 import { getDate, parseISO } from 'date-fns'
 import { useRef, useState, type SubmitEvent } from 'react'
 import { flushSync } from 'react-dom'
+import * as z from 'zod/mini'
 import { trocarTipo } from '../categorias'
 import { Aviso } from '../componentes/Aviso'
+import { AvisoDeRascunho } from '../componentes/AvisoDeRascunho'
 import { Botao } from '../componentes/Botao'
 import { Campo } from '../componentes/Campo'
 import { CampoDeData } from '../componentes/CampoDeData'
@@ -16,8 +18,20 @@ import { hoje } from '../datas'
 import { db, type Categoria, type Lancamento, type Tipo } from '../db'
 import { formatarReais } from '../dinheiro'
 import { rascunhoEm, salvarLancamento, type ErrosDoLancamento, type Rascunho } from '../lancamentos'
+import { useRascunho, type CamposDoRascunho } from '../rascunhos'
 import { avisoDeMesCurto, salvarLancamentoRecorrente } from '../recorrencias'
 import { useCampoDeCategoria } from './useCampoDeCategoria'
+
+type Preenchido = Rascunho & { repetir: boolean }
+
+const CAMPOS: CamposDoRascunho<Preenchido> = {
+  tipo: z.enum(['entrada', 'saida']),
+  valor: z.int().check(z.nonnegative()),
+  categoriaId: z.nullable(z.int()),
+  data: z.iso.date(),
+  descricao: z.string(),
+  repetir: z.boolean(),
+}
 
 interface Props {
   /** Ausente ao criar um novo. */
@@ -30,20 +44,25 @@ export function FolhaDeLancamento({ lancamento, categorias, aoFechar }: Props) {
   const folha = useRef<HTMLDialogElement>(null)
   const campoValor = useRef<HTMLInputElement>(null)
   const gravando = useRef(false)
-  const [rascunho, setRascunho] = useState<Rascunho>(() => lancamento ?? rascunhoEm(hoje()))
-  const [repetir, setRepetir] = useState(false)
+  const { valores, definir, recomecar, recuperado, descartar, apagar } = useRascunho(
+    `lancamento-${lancamento?.id ?? 'novo'}`,
+    CAMPOS,
+    (): Preenchido => ({ ...(lancamento ?? rascunhoEm(hoje())), repetir: false }),
+    (escolha) => trocarTipo(escolha, escolha.tipo, categorias),
+  )
+  const { repetir, ...rascunho } = valores
   const [erros, setErros] = useState<ErrosDoLancamento>({})
   const [falha, setFalha] = useState<string | null>(null)
   const [aviso, setAviso] = useState<{ vez: number; texto?: string }>({ vez: 0 })
   const [excluindo, setExcluindo] = useState(false)
 
   function mudar<Nome extends keyof Rascunho>(nome: Nome, valor: Rascunho[Nome]) {
-    setRascunho({ ...rascunho, [nome]: valor })
+    definir({ ...valores, [nome]: valor })
     setErros({ ...erros, [nome]: undefined })
   }
 
   function mudarTipo(tipo: Tipo) {
-    setRascunho(trocarTipo(rascunho, tipo, categorias))
+    definir(trocarTipo(valores, tipo, categorias))
     setErros({ ...erros, categoriaId: undefined })
   }
 
@@ -81,21 +100,30 @@ export function FolhaDeLancamento({ lancamento, categorias, aoFechar }: Props) {
 
   function salvarEFechar(evento: SubmitEvent) {
     evento.preventDefault()
-    void salvar(() => folha.current?.close())
+    void salvar(() => {
+      apagar()
+      folha.current?.close()
+    })
   }
 
   function lancarOutro() {
     setAviso({ vez: aviso.vez + 1, texto: mensagemDeSalvo(rascunho.tipo, repetir) })
-    setRascunho(rascunhoEm(rascunho.data))
-    setRepetir(false)
+    recomecar({ ...rascunhoEm(rascunho.data), repetir: false })
     folha.current?.scrollTo(0, 0)
     campoValor.current?.focus()
+  }
+
+  function descartarRascunho() {
+    descartar()
+    setErros({})
+    setFalha(null)
   }
 
   return (
     <>
       <Folha ref={folha} titulo={lancamento ? 'Editar lançamento' : 'Novo lançamento'} aoFechar={aoFechar}>
         <form noValidate onSubmit={salvarEFechar} className="grid gap-4">
+          {recuperado && <AvisoDeRascunho aoDescartar={descartarRascunho} />}
           <SeletorDeTipo valor={rascunho.tipo} aoMudar={mudarTipo} />
           <CampoDeValor
             ref={campoValor}
@@ -128,7 +156,7 @@ export function FolhaDeLancamento({ lancamento, categorias, aoFechar }: Props) {
               rotulo="Repetir todo mês"
               dica={repetir ? descreverRepeticao(rascunho.data) : ''}
               ligado={repetir}
-              aoMudar={setRepetir}
+              aoMudar={(ligado) => definir({ ...valores, repetir: ligado })}
             />
           )}
           <div className="mt-2 grid gap-2">
@@ -153,7 +181,10 @@ export function FolhaDeLancamento({ lancamento, categorias, aoFechar }: Props) {
         <ConfirmacaoDeExclusao
           lancamento={lancamento}
           categorias={categorias}
-          aoExcluir={() => folha.current?.close()}
+          aoExcluir={() => {
+            apagar()
+            folha.current?.close()
+          }}
           aoFalhar={() => setFalha('O aparelho não deixou excluir. O lançamento continua aqui: tente de novo.')}
           aoFechar={() => setExcluindo(false)}
         />

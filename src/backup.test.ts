@@ -1,5 +1,6 @@
-import { describe, expect, test } from 'vitest'
-import { lerArquivo, montarArquivo, type Dados } from './backup'
+import { afterEach, describe, expect, test, vi } from 'vitest'
+import { importarDados, lerArquivo, montarArquivo, type Dados } from './backup'
+import { db } from './db'
 
 const dados: Dados = {
   categorias: [
@@ -262,5 +263,38 @@ describe.each([
 test('em versão mais nova, orienta a atualizar o app, mesmo que o resto tenha mudado', () => {
   expect(lerArquivo(JSON.stringify({ app: 'FalcaTrust', versao: 3, contas: [] }))).toEqual({
     erro: expect.stringMatching(/versão mais nova.*Nada foi alterado.*atualizar/),
+  })
+})
+
+describe('rascunhos ao importar', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  function comRascunho() {
+    const removeItem = vi.fn()
+    vi.stubGlobal('localStorage', { 'falcatrust-rascunho-saldo': '{}', removeItem })
+    // Só existe no navegador.
+    vi.stubGlobal('reportError', vi.fn())
+    return removeItem
+  }
+
+  test('são apagados depois que a importação dá certo', async () => {
+    const removeItem = comRascunho()
+    vi.spyOn(db, 'transaction').mockResolvedValue(undefined as never)
+
+    await importarDados(dados)
+
+    expect(removeItem).toHaveBeenCalledWith('falcatrust-rascunho-saldo')
+  })
+
+  test('continuam quando a gravação falha', async () => {
+    const removeItem = comRascunho()
+    vi.spyOn(db, 'transaction').mockRejectedValue(new Error('sem espaço'))
+
+    await expect(importarDados(dados)).rejects.toThrow('sem espaço')
+
+    expect(removeItem).not.toHaveBeenCalled()
   })
 })
