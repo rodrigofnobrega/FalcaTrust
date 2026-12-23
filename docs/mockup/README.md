@@ -107,6 +107,7 @@ Tocar no nome do período abre o seletor da aba atual:
 - **Saldo da conta:** é o número grande do Resumo e fica acima do período, porque não muda com ele. Soma os lançamentos do mês atual até hoje; os de data futura só entram quando o dia chega. Todo dia 1º, recomeça do zero, já contando as recorrências do dia. O mockup ainda soma os lançamentos de todos os meses.
 - **Informar o saldo:** a pessoa digita quanto tem hoje e o app calcula o ponto de partida. Dá para corrigir a qualquer momento em Ajustes. Lançar depois um gasto antigo que o banco já tinha descontado exige corrigir de novo.
 - **Saldo do período:** aparece como "Sobrou" ou "Faltou", sem sinal, abaixo do que entrou e saiu.
+- **Categorias por tipo:** cada uma é de entrada ou de saída, e os formulários mostram só as do tipo escolhido. O mesmo nome pode existir uma vez em cada tipo. O mockup ainda mostra uma lista única, que vale para os dois.
 - **Repetir todo mês** aparece só em lançamentos novos. Um lançamento salvo não guarda de qual recorrência veio, então ligar a opção na edição poderia criar uma recorrência repetida.
 - **Recorrências** são criadas pelo formulário de lançamento. Em Ajustes, só é possível editar e excluir.
 - **Folha no tema escuro:** ganhou um contorno em `divisao`, porque o fundo escurecido fica quase da mesma cor. O `DESIGN.md` ainda não prevê isso.
