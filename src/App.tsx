@@ -30,9 +30,9 @@ export function App() {
     <div className="flex min-h-dvh flex-col">
       <main className="mx-auto w-full max-w-120 flex-1 px-5 pt-[calc(12px+env(safe-area-inset-top))] pb-6">
         <Routes>
-          <Route path="/" element={<Resumo />} />
+          <Route path="/" element={<Resumo dataDeHoje={dataDeHoje} />} />
           <Route path="/historico" element={<Historico />} />
-          <Route path="/ajustes" element={<Ajustes />} />
+          <Route path="/ajustes" element={<Ajustes dataDeHoje={dataDeHoje} />} />
           <Route path="/ajustes/categorias" element={<Categorias />} />
           <Route path="/ajustes/recorrencias" element={<Recorrencias />} />
           <Route path="*" element={<Navigate to="/" replace />} />

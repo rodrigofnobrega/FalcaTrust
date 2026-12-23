@@ -16,14 +16,17 @@ interface Controle {
 
 interface Props {
   rotulo: string
+  /** Orientação sobre o que preencher. */
+  dica?: string
   erro?: string | null
   /** Recebe os atributos que ligam o controle ao rótulo e ao erro. */
   children: (controle: Controle) => ReactNode
 }
 
-export function Campo({ rotulo, erro, children }: Props) {
+export function Campo({ rotulo, dica, erro, children }: Props) {
   const id = useId()
   const idDoErro = `${id}-erro`
+  const idDaDica = `${id}-dica`
 
   return (
     <div className="grid gap-1.5">
@@ -34,9 +37,14 @@ export function Campo({ rotulo, erro, children }: Props) {
         id,
         className: CAIXA,
         'aria-invalid': erro ? true : undefined,
-        'aria-describedby': erro ? idDoErro : undefined,
+        'aria-describedby': [erro && idDoErro, dica && idDaDica].filter(Boolean).join(' ') || undefined,
       })}
       {erro && <MensagemDeErro id={idDoErro}>{erro}</MensagemDeErro>}
+      {dica && (
+        <p id={idDaDica} className="mt-1.5 text-rotulo text-pretty text-apoio">
+          {dica}
+        </p>
+      )}
     </div>
   )
 }
