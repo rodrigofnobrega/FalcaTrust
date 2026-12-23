@@ -3,10 +3,22 @@ import { useEffect, type RefObject } from 'react'
 type AreaVisivel = Pick<VisualViewport, 'height' | 'offsetTop' | 'scale'>
 
 /**
+ * A folha encosta no fim da área visível, mas o iOS ainda mostra a página atrás da barra e dos cantos do teclado.
+ * A imagem de borda pinta essa faixa com a cor dela sem mudar a caixa nem a rolagem.
+ * A área segura fica sob o teclado, então a margem de baixo volta a ser a das laterais.
+ */
+const BASE_DA_FOLHA = {
+  paddingBottom: '20px',
+  borderImage: 'linear-gradient(var(--color-fundo) 0 0) 0 0 100% / 0 0 100vh / 0 0 100vh',
+}
+
+export const SEM_AJUSTE = { top: '', bottom: '', maxHeight: '', paddingBottom: '', borderImage: '' }
+
+/**
  * Estilo que mantém um elemento fixo dentro do que o teclado deixou à vista, ou `null` quando nada o cobre.
  * No navegador que já redimensiona a página, as duas alturas encolhem juntas e nada é compensado duas vezes.
  */
-export function ajusteAoTeclado(alturaDaPagina: number, { height, offsetTop, scale }: AreaVisivel) {
+export function ajusteAoTeclado(alturaDaPagina: number, { height, offsetTop, scale }: AreaVisivel, ehFolha: boolean) {
   // O zoom de pinça também encolhe a área visível, e o diálogo não deve acompanhar.
   if (Math.abs(scale - 1) > 0.01 || alturaDaPagina - height < 1) return null
 
@@ -15,6 +27,7 @@ export function ajusteAoTeclado(alturaDaPagina: number, { height, offsetTop, sca
     // A porcentagem é da altura em que o navegador posiciona o elemento fixo, que o script não lê com segurança.
     bottom: `calc(100% - ${offsetTop + height}px)`,
     maxHeight: `${height * 0.94}px`,
+    ...(ehFolha && BASE_DA_FOLHA),
   }
 }
 
@@ -28,11 +41,14 @@ export function useAreaVisivel(ref: RefObject<HTMLDialogElement | null>) {
     const area = window.visualViewport
     if (!dialogo || !area) return
 
+    // A confirmação é centralizada: não encosta no teclado nem pode esticar até ele.
+    const ehFolha = dialogo.getAttribute('role') !== 'alertdialog'
+
     function ajustar() {
       // Fechando, o diálogo sai de onde está em vez de pular para a base.
       if (!dialogo!.open) return
-      const ajuste = ajusteAoTeclado(document.documentElement.clientHeight, area!)
-      Object.assign(dialogo!.style, ajuste ?? { top: '', bottom: '', maxHeight: '' })
+      const ajuste = ajusteAoTeclado(document.documentElement.clientHeight, area!, ehFolha)
+      Object.assign(dialogo!.style, ajuste ?? SEM_AJUSTE)
     }
 
     function mostrarCampo() {
