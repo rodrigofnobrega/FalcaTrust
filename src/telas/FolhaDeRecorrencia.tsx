@@ -109,7 +109,7 @@ export function FolhaDeRecorrencia({ recorrencia, categorias, aoFechar }: Props)
     <>
       <Folha ref={folha} titulo={recorrencia ? 'Editar recorrência' : 'Nova recorrência'} aoFechar={aoFechar}>
         <form noValidate onSubmit={salvar} className="flex flex-col gap-4">
-          <Presenca className="abre -mb-4 *:pb-4">
+          <Presenca className="abre -mb-4 *:*:mb-4">
             {recuperado && <AvisoDeRascunho aoDescartar={descartarRascunho} />}
           </Presenca>
           <SeletorDeTipo valor={rascunho.tipo} aoMudar={mudarTipo} />
@@ -157,7 +157,7 @@ export function FolhaDeRecorrencia({ recorrencia, categorias, aoFechar }: Props)
             <Presenca className="abre">{mesCurto && <p>{mesCurto}</p>}</Presenca>
           </div>
           <div className="mt-2 flex flex-col gap-2">
-            <Presenca className="abre -mb-2 *:pb-2">{falha && <MensagemDeErro>{falha}</MensagemDeErro>}</Presenca>
+            <Presenca className="abre -mb-2 *:*:mb-2">{falha && <MensagemDeErro>{falha}</MensagemDeErro>}</Presenca>
             <Botao type="submit">Salvar</Botao>
             {recorrencia && (
               <Botao variante="textoPerigo" onClick={() => setExcluindo(true)}>

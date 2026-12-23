@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState, type CSSProperties } from 'react'
+import { useLayoutEffect, useState, type CSSProperties } from 'react'
 import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router'
 import { sentidoDaTroca } from './animacao'
 import { Icone, type NomeDoIcone } from './componentes/Icone'
@@ -38,8 +38,9 @@ export function App() {
     return () => document.removeEventListener('visibilitychange', atualizarSeVisivel)
   }, [dataDeHoje])
 
-  useEffect(() => {
-    // Ouve antes do roteador, para a folha aberta sair animada e soltar o foco antes de a tela mudar.
+  // Este efeito roda antes do que inscreve o roteador, que fica em volta. Assim, ao voltar pelo navegador,
+  // a folha aberta já está saindo e soltou o foco quando a tela muda.
+  useLayoutEffect(() => {
     window.addEventListener('popstate', fecharDialogos)
     return () => window.removeEventListener('popstate', fecharDialogos)
   }, [])

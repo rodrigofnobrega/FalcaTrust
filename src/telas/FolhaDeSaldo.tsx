@@ -68,7 +68,7 @@ export function FolhaDeSaldo({ conta, aoFechar }: Props) {
   return (
     <Folha ref={folha} titulo="Quanto tem na conta?" aoFechar={aoFechar}>
       <form noValidate onSubmit={salvar} className="flex flex-col gap-4">
-        <Presenca className="abre -mb-4 *:pb-4">
+        <Presenca className="abre -mb-4 *:*:mb-4">
           {recuperado && <AvisoDeRascunho aoDescartar={descartarRascunho} />}
         </Presenca>
         <Segmentado
@@ -84,7 +84,7 @@ export function FolhaDeSaldo({ conta, aoFechar }: Props) {
           aoMudar={(novo) => definir({ ...valores, valor: novo })}
         />
         <div className="mt-2 flex flex-col gap-2">
-          <Presenca className="abre -mb-2 *:pb-2">{falha && <MensagemDeErro>{falha}</MensagemDeErro>}</Presenca>
+          <Presenca className="abre -mb-2 *:*:mb-2">{falha && <MensagemDeErro>{falha}</MensagemDeErro>}</Presenca>
           <Botao type="submit">Salvar</Botao>
         </div>
       </form>

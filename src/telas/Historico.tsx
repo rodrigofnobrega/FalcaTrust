@@ -22,6 +22,10 @@ const TIPOS: { valor: Filtro['tipo']; texto: string }[] = [
   { valor: 'saida', texto: 'Saídas' },
 ]
 
+/** Quanto cada parte costuma ocupar, em px, para a barra de rolagem não mudar de tamanho conforme os dias são desenhados. */
+const ALTURA_DO_TITULO = 44
+const ALTURA_DO_ITEM = 62
+
 export function Historico() {
   const categorias = useConsulta(listarCategorias)
   const lancamentos = useConsulta(listarLancamentos)
@@ -97,7 +101,13 @@ export function Historico() {
                     <div key="dias">
                       <Presenca className="abre linha" animar={animar}>
                         {agruparPorDia(encontrados).map(([data, doDia]) => (
-                          <section key={data}>
+                          <section
+                            key={data}
+                            // Os dias fora da vista não são desenhados, para a lista longa deslizar sem engasgar.
+                            // A folga em volta é do contorno de foco, que esse recorte cortaria.
+                            className="-mx-4 -mb-1 px-4 pb-1 [content-visibility:auto]"
+                            style={{ containIntrinsicBlockSize: `auto ${ALTURA_DO_TITULO + doDia.length * ALTURA_DO_ITEM}px` }}
+                          >
                             <h2 className="pt-5 pb-1 text-rotulo font-semibold text-apoio">{rotuloDoDia(data)}</h2>
                             <ul>
                               <Presenca como="li" className="abre linha" animar={animar}>

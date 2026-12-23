@@ -76,7 +76,7 @@ export function Backup() {
           Importar dados
         </Botao>
         <input ref={campoArquivo} type="file" accept=".json,application/json" hidden onChange={conferir} />
-        <Presenca className="abre -mt-2 *:pt-2">
+        <Presenca className="abre -mt-2 *:*:mt-2">
           {erro && (
             <div ref={trazerParaAVista}>
               <MensagemDeErro>{erro}</MensagemDeErro>

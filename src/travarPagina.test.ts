@@ -81,6 +81,18 @@ describe('travarPagina', () => {
     limpar.forEach((soltar) => soltar())
   })
 
+  it('não rola a tela seguinte quando o voltar do navegador fecha o diálogo e troca de tela', () => {
+    const { style, janela } = montar()
+    const folha = novoDialogo()
+    const limpar = travarPagina(folha)
+    Object.assign(document, { URL: 'http://localhost/#/ajustes' })
+
+    folha.dispatchEvent(new Event('close'))
+    expect(style.overflow).toBe('')
+    expect(janela.scrollTo).not.toHaveBeenCalled()
+    limpar()
+  })
+
   it('destrava o diálogo desmontado sem close(), sem mexer na rolagem da tela seguinte', () => {
     const { style, janela } = montar()
     travarPagina(novoDialogo())()

@@ -76,10 +76,12 @@ function mover(evento: TouchEvent) {
 
 const abertos = new Set<HTMLDialogElement>()
 let posicao = 0
+let endereco = ''
 
 function travar() {
   const raiz = document.documentElement
   posicao = window.scrollY
+  endereco = document.URL
   // Ocupa o lugar da barra de rolagem que some, para o conteúdo não saltar para o lado.
   raiz.style.paddingRight = `${window.innerWidth - raiz.clientWidth}px`
   raiz.style.overflow = 'hidden'
@@ -110,7 +112,8 @@ export function travarPagina(dialogo: HTMLDialogElement) {
 
   function aoFecharDialogo() {
     // O iOS desloca a página por conta própria para mostrar o campo em foco.
-    if (destravar()) window.scrollTo(window.scrollX, posicao)
+    // Se o voltar do navegador trocou de tela, a posição guardada era a da outra.
+    if (destravar() && document.URL === endereco) window.scrollTo(window.scrollX, posicao)
   }
 
   dialogo.addEventListener('close', aoFecharDialogo)

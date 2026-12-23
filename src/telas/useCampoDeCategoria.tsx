@@ -68,7 +68,7 @@ export function useCampoDeCategoria({ categorias, tipo, valor, erro, aoMudar }: 
           )
         }
       </Campo>
-      <Presenca className="abre -mt-1 *:pt-1">
+      <Presenca className="abre -mt-1 *:*:mt-1">
         {opcoes.length > 0 && (
           <div className="-ml-3 flex">
             <Botao variante="texto" onClick={() => setCriando(true)}>

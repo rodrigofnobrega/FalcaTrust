@@ -120,6 +120,11 @@
 
   /* `--fora` é a posição de onde o diálogo entra e para onde ele sai. */
   dialog {
+    /* O Safari tira o diálogo da camada de cima assim que ele fecha. Isto o mantém no lugar e por cima até sair. */
+    position: fixed;
+    inset-block: 0;
+    z-index: 1;
+    overflow: auto;
     opacity: 0;
     transform: var(--fora);
     transition-property: opacity, transform, overlay, display;
@@ -148,6 +153,13 @@
     opacity: 1;
   }
 
+  /* Nele o fundo escurecido some junto com a camada, e a sombra faz a vez dele durante a saída. */
+  @supports not (overlay: auto) {
+    dialog:not([open]) {
+      box-shadow: 0 0 0 200vmax rgb(21 16 23 / 0.5) !important;
+    }
+  }
+
   @starting-style {
     dialog[open] {
       opacity: 0;
@@ -161,6 +173,7 @@
 
   /* Sem suporte a âncoras, abre no meio da tela. */
   [popover] {
+    z-index: 1;
     margin: auto;
     max-height: calc(100dvh - 16px);
     border: 1px solid var(--color-divisao);
@@ -349,8 +362,10 @@
       animation: recorta var(--entra) var(--espera) backwards;
     }
 
+    /* O que vem depois ainda está chegando ao lugar, e com `ease-saida` pararia de repente. */
     .abre[data-saindo] {
       grid-template-rows: 0fr;
+      transition-timing-function: var(--ease-saida), var(--ease-troca);
     }
 
     .abre[data-saindo] > * {

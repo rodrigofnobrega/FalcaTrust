@@ -40,7 +40,7 @@ export function Campo({ rotulo, dica, erro, children }: Props) {
         'aria-invalid': erro ? true : undefined,
         'aria-describedby': [erro && idDoErro, dica && idDaDica].filter(Boolean).join(' ') || undefined,
       })}
-      <Presenca className="abre -mt-1.5 *:pt-1.5">
+      <Presenca className="abre -mt-1.5 *:*:mt-1.5">
         {erro && <MensagemDeErro id={idDoErro}>{erro}</MensagemDeErro>}
       </Presenca>
       {dica && (
