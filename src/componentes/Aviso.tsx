@@ -1,3 +1,5 @@
+import { Presenca } from './Presenca'
+
 interface Props {
   /** Muda a cada aviso, para que o mesmo texto apareça e seja lido de novo. */
   vez: number
@@ -9,16 +11,19 @@ export function Aviso({ vez, texto }: Props) {
   return (
     <div
       role="status"
-      className="pointer-events-none fixed inset-x-5 top-[max(12px,env(safe-area-inset-top))] flex justify-center"
+      className="pointer-events-none fixed inset-x-5 top-[max(12px,env(safe-area-inset-top))] grid justify-items-center"
     >
-      {texto && (
-        <p
-          key={vez}
-          className="animate-aviso rounded-base bg-texto px-4 py-3 font-medium text-fundo [--fora:translateY(-16px)]"
-        >
-          {texto}
-        </p>
-      )}
+      {/* Na mesma célula, o aviso seguinte entra enquanto o anterior ainda some. */}
+      <Presenca className="[grid-area:1/1]">
+        {texto && (
+          <p
+            key={vez}
+            className="animate-aviso rounded-base bg-texto px-4 py-3 font-medium text-fundo [--fora:translateY(-16px)]"
+          >
+            {texto}
+          </p>
+        )}
+      </Presenca>
     </div>
   )
 }

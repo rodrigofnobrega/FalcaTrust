@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { Botao } from '../componentes/Botao'
+import { Presenca } from '../componentes/Presenca'
 import { formatarSaldo } from '../dinheiro'
 import { lerConta } from '../saldo'
 import { useConsulta } from '../useConsulta'
@@ -23,22 +24,26 @@ export function SaldoDaConta({ dataDeHoje }: { dataDeHoje: string }) {
   function aoFechar() {
     setInformando(false)
     // Depois de informar, o botão que abriu a folha some e levaria o foco embora.
-    if (!botaoInformar.current) destaque.current?.focus()
+    const continua = botaoInformar.current && !botaoInformar.current.closest('[inert]')
+    if (!continua) destaque.current?.focus()
   }
 
   return (
     <>
-      {/* Invisível durante a espera, para guardar o lugar sem mostrar número nenhum. */}
-      <div ref={destaque} tabIndex={-1} className={`mt-2 outline-none ${conta ? '' : 'invisible'}`}>
+      <div ref={destaque} tabIndex={-1} inert={!conta} className="espera mt-2 outline-none">
         <p className="text-apoio">Na conta</p>
         <p className={`wrap-anywhere ${tamanhoDoSaldo(saldo)} ${saldo < 0 ? 'text-saida' : ''}`}>{formatarSaldo(saldo)}</p>
       </div>
-      {conta && !conta.informada && (
-        <div className="mt-1 -ml-3 flex">
-          <Botao ref={botaoInformar} variante="texto" onClick={() => setInformando(true)}>
-            Informar quanto tenho
-          </Botao>
-        </div>
+      {conta && (
+        <Presenca className="abre">
+          {!conta.informada && (
+            <div className="-ml-3 flex pt-1">
+              <Botao ref={botaoInformar} variante="texto" onClick={() => setInformando(true)}>
+                Informar quanto tenho
+              </Botao>
+            </div>
+          )}
+        </Presenca>
       )}
       {conta && informando && <FolhaDeSaldo conta={conta} aoFechar={aoFechar} />}
     </>

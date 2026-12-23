@@ -11,9 +11,12 @@ interface Props {
   children?: ReactNode
 }
 
-// Ao trocar de tela, o foco sairia da página junto com o link tocado. No título,
-// ele também leva a rolagem de volta ao topo.
-const focar = (titulo: HTMLElement | null) => titulo?.focus()
+// Ao trocar de tela, o foco sairia da página junto com o link tocado.
+function focar(titulo: HTMLElement | null) {
+  if (!titulo) return
+  titulo.focus({ preventScroll: true })
+  window.scrollTo(0, 0)
+}
 
 export function Cabecalho({ titulo, oculto, voltar, children }: Props) {
   return (

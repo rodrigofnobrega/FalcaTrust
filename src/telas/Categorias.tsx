@@ -2,7 +2,6 @@ import { useState } from 'react'
 import {
   agruparPorTipo,
   buscarCategorias,
-  descreverResultado,
   descreverUso,
   listarCategorias,
   type CategoriaComUso,
@@ -13,6 +12,9 @@ import { CampoDeBusca } from '../componentes/CampoDeBusca'
 import { EstadoVazio } from '../componentes/EstadoVazio'
 import { Icone } from '../componentes/Icone'
 import { Item, LINHA } from '../componentes/Item'
+import { Presenca } from '../componentes/Presenca'
+import { ResultadoDaBusca } from '../componentes/ResultadoDaBusca'
+import { useAnimarLista } from '../useAnimarLista'
 import { useConsulta } from '../useConsulta'
 import { FolhaDeCategoria } from './FolhaDeCategoria'
 
@@ -22,6 +24,7 @@ export function Categorias() {
   const [folha, setFolha] = useState<{ categoria?: CategoriaComUso }>()
   const [busca, setBusca] = useState('')
   const encontradas = buscarCategorias(categorias ?? [], busca)
+  const animar = useAnimarLista(categorias, busca)
 
   return (
     <>
@@ -32,41 +35,47 @@ export function Categorias() {
         </Botao>
       </Cabecalho>
 
-      {categorias?.length === 0 && (
-        <EstadoVazio
-          icone="etiqueta"
-          titulo="Nenhum suspeito na lista"
-          texto="Mercado, delivery, aquele lazer: crie a primeira categoria para descobrir quem leva o seu dinheiro."
-        >
-          <Botao onClick={() => setFolha({})}>Criar categoria</Botao>
-        </EstadoVazio>
-      )}
+      <div className="relative">
+        <Presenca className="troca">
+          {categorias?.length === 0 && (
+            <EstadoVazio
+              icone="etiqueta"
+              titulo="Nenhum suspeito na lista"
+              texto="Mercado, delivery, aquele lazer: crie a primeira categoria para descobrir quem leva o seu dinheiro."
+            >
+              <Botao onClick={() => setFolha({})}>Criar categoria</Botao>
+            </EstadoVazio>
+          )}
 
-      {categorias && categorias.length > 0 && (
-        <>
-          <p className="mb-2 text-rotulo text-pretty text-apoio">
-            Cada uma vale só para entradas ou só para saídas. Toque em uma para editar ou excluir.
-          </p>
-          <CampoDeBusca valor={busca} aoMudar={setBusca} />
-          <p role="status" className={encontradas.length > 0 || !busca.trim() ? 'sr-only' : 'py-8 text-center text-pretty text-apoio'}>
-            {busca.trim() && descreverResultado(encontradas.length)}
-          </p>
-          {agruparPorTipo(encontradas).map(({ tipo, titulo, doTipo }) => (
-            <section key={tipo} aria-label={titulo} className="mt-8 first-of-type:mt-6">
-              <h2 className="mb-2 text-secao">{titulo}</h2>
-              <ul>
-                {doTipo.map((categoria) => (
-                  <li key={categoria.id}>
-                    <button type="button" className={LINHA} onClick={() => setFolha({ categoria })}>
-                      <Item titulo={categoria.nome} detalhe={descreverUso(categoria) || 'Sem uso'} icone="lapis" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-        </>
-      )}
+          {categorias && categorias.length > 0 && (
+            <div>
+              <p className="mb-2 text-rotulo text-pretty text-apoio">
+                Cada uma vale só para entradas ou só para saídas. Toque em uma para editar ou excluir.
+              </p>
+              <CampoDeBusca valor={busca} aoMudar={setBusca} />
+              <ResultadoDaBusca busca={busca} total={encontradas.length} className="py-8" />
+              <div className="-mt-2">
+                <Presenca className="abre linha" animar={animar}>
+                  {agruparPorTipo(encontradas).map(({ tipo, titulo, doTipo }) => (
+                    <section key={tipo} aria-label={titulo} className="pt-8">
+                      <h2 className="mb-2 text-secao">{titulo}</h2>
+                      <ul>
+                        <Presenca como="li" className="abre linha" animar={animar}>
+                          {doTipo.map((categoria) => (
+                            <button key={categoria.id} type="button" className={LINHA} onClick={() => setFolha({ categoria })}>
+                              <Item titulo={categoria.nome} detalhe={descreverUso(categoria) || 'Sem uso'} icone="lapis" />
+                            </button>
+                          ))}
+                        </Presenca>
+                      </ul>
+                    </section>
+                  ))}
+                </Presenca>
+              </div>
+            </div>
+          )}
+        </Presenca>
+      </div>
 
       {categorias && folha && (
         <FolhaDeCategoria

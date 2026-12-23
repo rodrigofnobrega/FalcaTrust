@@ -235,24 +235,26 @@ Todo valor usa `tabular-nums`, para os algarismos ficarem alinhados e não danç
 
 ## Elevation & Depth
 
-Telas são planas. Só tem sombra o que flutua: listas abertas, calendário e botão Lançar usam `shadow-elevado` ou uma sombra mais curta. Diálogos escurecem o fundo com rgb(21 16 23 / 0.5).
+Telas são planas. Só tem sombra o que flutua: listas abertas, calendário e botão Lançar usam `shadow-elevado` ou uma sombra mais curta. Diálogos escurecem o fundo com rgb(21 16 23 / 0.5). No tema escuro, a folha tem um contorno de 1 px em `divisao`, porque fica quase da cor do fundo escurecido.
 
 ### Movimento
 
-- `ease-entrada`: o que aparece ou chega ao lugar. `ease-saida`: o que some. `ease-troca`: cor e repetição.
+- `ease-entrada`: o que aparece ou chega ao lugar. `ease-saida`: o que some. `ease-troca`: cor, repetição e o espaço que se fecha.
 - A saída é sempre mais rápida que a entrada.
 
 - **Botões:** cor em 120 ms. Ao tocar, encolhem para 97%.
 - **Listas e calendário:** abrem em 200 ms a partir do campo e fecham em 120 ms.
 - **Folha e diálogo:** entram em 320 ms e saem em 200 ms.
-- **Troca de tela:** a atual sai em 120 ms e a nova entra em 320 ms, no sentido da aba escolhida.
+- **Troca de tela:** a atual some em 120 ms, parada onde estava, e a nova desliza em 320 ms, no sentido da aba escolhida. Entrar em uma tela de Ajustes avança e voltar retrocede. A navegação e o botão Lançar não se movem.
+- **Bloco no lugar de outro**, como a lista e o estado vazio: o antigo some em 120 ms e o novo surge em 320 ms, só com opacidade.
+- **Mensagem de erro, aviso e botão condicional:** abrem o próprio espaço em 200 ms e o fecham em 120 ms. Durante a saída, o texto antigo continua visível, sem receber foco nem ser lido.
 - **Mudança de valor:** os algarismos do saldo rolam até o novo valor em 480 ms. Ao trocar de período, as barras se ajustam no mesmo tempo.
 - **Carregamento:** blocos no formato do conteúdo pulsam a cada 1,4 s, e o conteúdo surge em 320 ms.
-- **Lista:** o item novo abre espaço e recebe um destaque roxo que some. O excluído fecha o espaço em 200 ms.
+- **Lista:** o item novo abre espaço em 320 ms e recebe um destaque roxo que some. O excluído fecha o espaço em 200 ms, junto com o dia que ficou vazio. Os dois esperam a folha sair. Carregar, filtrar, buscar e trocar de período não animam item por item, nem mais de cinco itens de uma vez.
 
-Com `prefers-reduced-motion`, deslocamento, escala, rolagem de algarismos e ajuste de barras são desligados. Ficam só mudanças de cor e opacidade.
+Com `prefers-reduced-motion`, deslocamento, escala, altura, rolagem de algarismos e ajuste de barras são desligados. Ficam só mudanças de cor e opacidade.
 
-Listas e diálogos animam com CSS (`@starting-style` e `transition-behavior: allow-discrete`). A troca de tela usa a View Transitions API. Navegador sem suporte mostra o estado final, sem animar.
+Tudo anima com CSS: `@starting-style` na entrada, `transition-behavior: allow-discrete` em diálogos e listas abertas, `grid-template-rows` no espaço. O que o React tira da tela vai dentro do componente `Presenca`, que o segura até a saída acabar. A View Transitions API ficou de fora porque a tela nova não aceita toque enquanto ela roda. Navegador sem suporte mostra o estado final, sem animar.
 
 ## Shapes
 
@@ -267,7 +269,8 @@ Todo componente tem os estados normal, hover, foco e pressionado. Os que se apli
 - **Botão:** primário, secundário (`superficie`), de texto (`ativo`) e de perigo. Um primário por tela ou diálogo. Desativado usa `superficie` com `apoio`. Carregando mostra um indicador e troca o texto, como "Salvando".
 - **Botão Lançar:** pílula de 56 px com ícone e texto, fixa.
 - **Campo:** rótulo visível acima, contorno em `controle`. Em foco, contorno de 2 px em `ativo`. O campo de valor é maior, abre o teclado numérico e preenche a partir dos centavos.
-- **Select:** botão com aparência de campo que abre uma `listbox` em `popover`. Aceita setas, Home, End, Enter, Esc e busca por digitação. O item atual tem cor e ícone de confirmação. Abre para cima quando falta espaço.
+- **Escolha de categoria:** botão com aparência de campo que abre uma folha com busca e a lista de categorias.
+- **Select:** `select` nativo com aparência de campo, para listas curtas, como o dia do mês. Onde o navegador não deixa mudar a lista aberta, vale a do sistema. Aceita setas, Home, End, Enter, Esc e busca por digitação. O item atual tem cor e ícone de confirmação. Abre para cima quando falta espaço.
 - **Calendário:** `popover` com mês de domingo a sábado e dias de 44 px. Aceita setas, Home, End, Page Up e Page Down. Hoje tem contorno; o dia escolhido é preenchido em `primaria`. Tocar no título sobe para a grade de meses e, dela, para a de anos.
 - **Seletor de período:** no Resumo, o nome do período é um botão com seta que abre o calendário no nível da aba: dias, semana inteira, meses ou anos. Na semana, a linha é escolhida como um item só, mostra os dias do mês vizinho e marca hoje com sublinhado.
 - **Seletor segmentado:** trilho em `superficie` e marcador que desliza. Usado em período e tipo.
@@ -295,4 +298,4 @@ Todo componente tem os estados normal, hover, foco e pressionado. Os que se apli
 - Não distinguir nada só pela cor.
 - Não colocar conteúdo em cartões nem usar gradientes, mascotes ou confete.
 - Não usar as curvas padrão do navegador, como `ease` e `linear`.
-- Não animar largura, altura ou margem. Use `transform`, `opacity` e `clip-path`; a exceção é a linha da lista ao entrar e sair.
+- Não animar largura, altura ou margem. Use `transform`, `opacity` e `clip-path`; a exceção é o espaço que uma linha da lista ou uma mensagem abre e fecha.

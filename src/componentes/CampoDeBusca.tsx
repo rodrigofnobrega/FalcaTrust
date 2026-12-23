@@ -2,6 +2,7 @@ import { useRef, type ComponentProps } from 'react'
 import { BOTAO_DE_ICONE } from './Botao'
 import { Campo } from './Campo'
 import { Icone } from './Icone'
+import { Presenca } from './Presenca'
 
 interface Props extends Omit<ComponentProps<'input'>, 'value' | 'onChange' | 'ref'> {
   valor: string
@@ -34,11 +35,13 @@ export function CampoDeBusca({ valor, aoMudar, ...props }: Props) {
             autoComplete="off"
             className={`pr-12 ${className}`}
           />
-          {valor && (
-            <button type="button" aria-label="Limpar busca" onClick={limpar} className={`absolute top-0.5 right-0.5 ${BOTAO_DE_ICONE}`}>
-              <Icone nome="fechar" tamanho={20} />
-            </button>
-          )}
+          <Presenca className="absolute top-0.5 right-0.5">
+            {valor && (
+              <button type="button" aria-label="Limpar busca" onClick={limpar} className={BOTAO_DE_ICONE}>
+                <Icone nome="fechar" tamanho={20} />
+              </button>
+            )}
+          </Presenca>
         </div>
       )}
     </Campo>

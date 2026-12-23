@@ -4,6 +4,7 @@ import { Aviso } from '../componentes/Aviso'
 import { Botao } from '../componentes/Botao'
 import { Confirmacao } from '../componentes/Confirmacao'
 import { MensagemDeErro } from '../componentes/MensagemDeErro'
+import { Presenca } from '../componentes/Presenca'
 import { plural } from '../plural'
 
 // Em telas baixas, a mensagem nasceria escondida atrás da navegação.
@@ -67,7 +68,7 @@ export function Backup() {
       <p className="text-rotulo text-pretty text-apoio">
         Tudo fica guardado só neste aparelho. Exporte de vez em quando para as provas não sumirem junto com ele.
       </p>
-      <div className="mt-4 grid gap-2">
+      <div className="mt-4 flex flex-col gap-2">
         <Botao variante="secundario" onClick={exportar}>
           Exportar dados
         </Botao>
@@ -75,11 +76,14 @@ export function Backup() {
           Importar dados
         </Botao>
         <input ref={campoArquivo} type="file" accept=".json,application/json" hidden onChange={conferir} />
-        {erro && (
-          <div ref={trazerParaAVista}>
-            <MensagemDeErro>{erro}</MensagemDeErro>
-          </div>
-        )}
+        {/* Nasce com a altura final, para a rolagem alcançar a mensagem inteira. */}
+        <Presenca className="abre -mt-2 *:*:mt-2 starting:grid-rows-[1fr]">
+          {erro && (
+            <div ref={trazerParaAVista}>
+              <MensagemDeErro>{erro}</MensagemDeErro>
+            </div>
+          )}
+        </Presenca>
       </div>
       <Aviso {...aviso} />
 

@@ -3,6 +3,7 @@ import { comANova } from '../categorias'
 import { Botao } from '../componentes/Botao'
 import { Campo } from '../componentes/Campo'
 import { Icone } from '../componentes/Icone'
+import { Presenca } from '../componentes/Presenca'
 import type { Categoria, Tipo } from '../db'
 import { BotaoDeCategoria, FolhaDeEscolha } from './EscolhaDeCategoria'
 import { FolhaDeCategoria } from './FolhaDeCategoria'
@@ -41,7 +42,7 @@ export function useCampoDeCategoria({ categorias, tipo, valor, erro, aoMudar }: 
   }
 
   const campo = (
-    <div className="grid gap-1">
+    <div className="flex flex-col gap-1">
       <Campo rotulo="Categoria" erro={erro}>
         {(controle) =>
           opcoes.length > 0 ? (
@@ -67,14 +68,16 @@ export function useCampoDeCategoria({ categorias, tipo, valor, erro, aoMudar }: 
           )
         }
       </Campo>
-      {opcoes.length > 0 && (
-        <div className="-ml-3 justify-self-start">
-          <Botao variante="texto" onClick={() => setCriando(true)}>
-            <Icone nome="mais" tamanho={20} />
-            Nova categoria
-          </Botao>
-        </div>
-      )}
+      <Presenca className="abre -mt-1 *:*:mt-1">
+        {opcoes.length > 0 && (
+          <div className="-ml-3 flex">
+            <Botao variante="texto" onClick={() => setCriando(true)}>
+              <Icone nome="mais" tamanho={20} />
+              Nova categoria
+            </Botao>
+          </div>
+        )}
+      </Presenca>
     </div>
   )
 

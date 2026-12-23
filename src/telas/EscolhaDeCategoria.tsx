@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState, type ComponentProps, type KeyboardEvent } from 'react'
-import { agruparPorTipo, buscarCategorias, descreverResultado } from '../categorias'
+import { agruparPorTipo, buscarCategorias } from '../categorias'
 import { CampoDeBusca } from '../componentes/CampoDeBusca'
 import { Folha } from '../componentes/Folha'
 import { Icone } from '../componentes/Icone'
+import { ResultadoDaBusca } from '../componentes/ResultadoDaBusca'
 import type { Categoria } from '../db'
 
 const TODAS = 'Todas as categorias'
@@ -108,9 +109,7 @@ export function FolhaDeEscolha({ categorias, escolhida, aoEscolher, aoEscolherTo
           <CampoDeBusca valor={busca} aoMudar={buscar} data-foco={comMouse ? true : undefined} />
         </div>
         <div ref={resultados}>
-          <p role="status" className={encontradas.length > 0 || !busca.trim() ? 'sr-only' : 'py-4 text-center text-pretty text-apoio'}>
-            {busca.trim() && descreverResultado(encontradas.length)}
-          </p>
+          <ResultadoDaBusca busca={busca} total={encontradas.length} className="py-4" />
           <div role="listbox" aria-label="Categorias" className="-mx-3">
             {comTodas && opcao(undefined, TODAS, aoEscolherTodas)}
             {aoEscolherTodas
