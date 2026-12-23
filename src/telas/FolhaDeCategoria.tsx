@@ -1,5 +1,7 @@
 import { useRef, useState, type SubmitEvent } from 'react'
+import * as z from 'zod/mini'
 import { descreverUso, erroDaExclusao, excluirCategoria, salvarCategoria, type CategoriaComUso } from '../categorias'
+import { AvisoDeRascunho } from '../componentes/AvisoDeRascunho'
 import { Botao } from '../componentes/Botao'
 import { Campo } from '../componentes/Campo'
 import { Confirmacao } from '../componentes/Confirmacao'
@@ -8,6 +10,12 @@ import { MensagemDeErro } from '../componentes/MensagemDeErro'
 import { SeletorDeTipo } from '../componentes/SeletorDeTipo'
 import { Select } from '../componentes/Select'
 import type { Categoria, Tipo } from '../db'
+import { useRascunho, type CamposDoRascunho } from '../rascunhos'
+
+const CAMPOS: CamposDoRascunho<Omit<Categoria, 'id'>> = {
+  tipo: z.enum(['entrada', 'saida']),
+  nome: z.string(),
+}
 
 interface Props {
   /** Ausente ao criar uma nova. */
@@ -24,12 +32,19 @@ export function FolhaDeCategoria({ categoria, tipoDaNova, outras, aoSalvar, aoFe
   const folha = useRef<HTMLDialogElement>(null)
   const campoNome = useRef<HTMLInputElement>(null)
   const gravando = useRef(false)
-  const [tipo, setTipo] = useState<Tipo>(categoria?.tipo ?? tipoDaNova ?? 'saida')
-  const [nome, setNome] = useState(categoria?.nome ?? '')
+  const uso = categoria && descreverUso(categoria)
+  // Em uso, ou pedida por um formulário, o tipo não é o que ficou no rascunho.
+  const tipoFixo = uso ? categoria.tipo : tipoDaNova
+  const { valores, definir, recuperado, descartar, apagar } = useRascunho(
+    `categoria-${categoria?.id ?? 'nova'}`,
+    CAMPOS,
+    (): Omit<Categoria, 'id'> => ({ tipo: categoria?.tipo ?? 'saida', nome: categoria?.nome ?? '' }),
+    (escolha) => ({ ...escolha, tipo: tipoFixo ?? escolha.tipo }),
+  )
+  const { tipo, nome } = valores
   const [erro, setErro] = useState<string | null>(null)
   const [falha, setFalha] = useState<string | null>(null)
   const [excluindo, setExcluindo] = useState(false)
-  const uso = categoria && descreverUso(categoria)
 
   async function salvar(evento: SubmitEvent) {
     evento.preventDefault()
@@ -45,6 +60,7 @@ export function FolhaDeCategoria({ categoria, tipoDaNova, outras, aoSalvar, aoFe
         campoNome.current?.focus()
         return
       }
+      apagar()
       aoSalvar?.({ id: resultado, tipo, nome: nome.trim() })
       folha.current?.close()
     } catch {
@@ -61,15 +77,22 @@ export function FolhaDeCategoria({ categoria, tipoDaNova, outras, aoSalvar, aoFe
   }
 
   function mudarTipo(novo: Tipo) {
-    setTipo(novo)
+    definir({ ...valores, tipo: novo })
     // O nome repetido em um tipo pode estar livre no outro.
     setErro(null)
+  }
+
+  function descartarRascunho() {
+    descartar()
+    setErro(null)
+    setFalha(null)
   }
 
   return (
     <>
       <Folha ref={folha} titulo={categoria ? 'Editar categoria' : 'Nova categoria'} aoFechar={aoFechar}>
         <form noValidate onSubmit={salvar} className="grid gap-4">
+          {recuperado && <AvisoDeRascunho aoDescartar={descartarRascunho} />}
           {!uso && !tipoDaNova && <SeletorDeTipo valor={tipo} aoMudar={mudarTipo} />}
           <Campo rotulo="Nome" erro={erro}>
             {(controle) => (
@@ -78,7 +101,7 @@ export function FolhaDeCategoria({ categoria, tipoDaNova, outras, aoSalvar, aoFe
                 ref={campoNome}
                 data-foco
                 value={nome}
-                onChange={(evento) => setNome(evento.target.value)}
+                onChange={(evento) => definir({ ...valores, nome: evento.target.value })}
                 maxLength={30}
                 autoComplete="off"
                 placeholder="Ex.: Boletos misteriosos"
@@ -106,7 +129,10 @@ export function FolhaDeCategoria({ categoria, tipoDaNova, outras, aoSalvar, aoFe
         <ConfirmacaoDeExclusao
           categoria={categoria}
           outras={outras}
-          aoExcluir={() => folha.current?.close()}
+          aoExcluir={() => {
+            apagar()
+            folha.current?.close()
+          }}
           aoFalhar={() => setFalha('O aparelho não deixou excluir. A categoria continua aqui: tente de novo.')}
           aoFechar={() => setExcluindo(false)}
         />
