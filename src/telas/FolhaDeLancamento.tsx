@@ -1,6 +1,7 @@
 import { getDate, parseISO } from 'date-fns'
 import { useRef, useState, type SubmitEvent } from 'react'
 import { flushSync } from 'react-dom'
+import { trocarTipo } from '../categorias'
 import { Aviso } from '../componentes/Aviso'
 import { Botao } from '../componentes/Botao'
 import { Campo } from '../componentes/Campo'
@@ -41,8 +42,14 @@ export function FolhaDeLancamento({ lancamento, categorias, aoFechar }: Props) {
     setErros({ ...erros, [nome]: undefined })
   }
 
+  function mudarTipo(tipo: Tipo) {
+    setRascunho(trocarTipo(rascunho, tipo, categorias))
+    setErros({ ...erros, categoriaId: undefined })
+  }
+
   const categoria = useCampoDeCategoria({
     categorias,
+    tipo: rascunho.tipo,
     valor: rascunho.categoriaId,
     erro: erros.categoriaId,
     aoMudar: (id) => mudar('categoriaId', id),
@@ -89,7 +96,7 @@ export function FolhaDeLancamento({ lancamento, categorias, aoFechar }: Props) {
     <>
       <Folha ref={folha} titulo={lancamento ? 'Editar lançamento' : 'Novo lançamento'} aoFechar={aoFechar}>
         <form noValidate onSubmit={salvarEFechar} className="grid gap-4">
-          <SeletorDeTipo valor={rascunho.tipo} aoMudar={(tipo) => mudar('tipo', tipo)} />
+          <SeletorDeTipo valor={rascunho.tipo} aoMudar={mudarTipo} />
           <CampoDeValor
             ref={campoValor}
             rotulo="Valor"

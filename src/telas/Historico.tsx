@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { listarCategorias } from '../categorias'
+import { agruparPorTipo, listarCategorias, trocarTipo } from '../categorias'
 import { Botao } from '../componentes/Botao'
 import { Cabecalho } from '../componentes/Cabecalho'
 import { Campo } from '../componentes/Campo'
@@ -57,7 +57,7 @@ export function Historico() {
               rotulo="Tipo"
               opcoes={TIPOS}
               valor={filtro.tipo}
-              aoMudar={(tipo) => setFiltro({ ...filtro, tipo })}
+              aoMudar={(tipo) => setFiltro(trocarTipo(filtro, tipo, categorias))}
             />
             <Campo rotulo="Categoria">
               {(controle) => (
@@ -71,11 +71,17 @@ export function Historico() {
                   }
                 >
                   <option value={TODAS}>Todas as categorias</option>
-                  {categorias.map(({ id, nome }) => (
-                    <option key={id} value={id}>
-                      {nome}
-                    </option>
-                  ))}
+                  {agruparPorTipo(categorias)
+                    .filter(({ tipo }) => filtro.tipo === 'todos' || filtro.tipo === tipo)
+                    .map(({ tipo, titulo, doTipo }) => (
+                      <optgroup key={tipo} label={titulo}>
+                        {doTipo.map(({ id, nome }) => (
+                          <option key={id} value={id}>
+                            {nome}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
                 </Select>
               )}
             </Campo>

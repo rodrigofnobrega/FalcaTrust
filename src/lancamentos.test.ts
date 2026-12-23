@@ -1,11 +1,32 @@
 import { expect, test } from 'vitest'
+import type { Categoria } from './db'
 import { errosDoLancamento, rascunhoEm } from './lancamentos'
 
-const categorias = [{ id: 1, nome: 'Mercado' }]
+const categorias: Categoria[] = [
+  { id: 1, tipo: 'saida', nome: 'Mercado' },
+  { id: 3, tipo: 'entrada', nome: 'Salário' },
+]
 const valido = { ...rascunhoEm('2026-12-22'), valor: 1990, categoriaId: 1 }
 
-test.each(['entrada', 'saida'] as const)('aceita uma %s completa, sem descrição', (tipo) => {
-  expect(errosDoLancamento({ ...valido, tipo }, categorias)).toBeNull()
+test.each([
+  ['entrada', 3],
+  ['saida', 1],
+] as const)('aceita uma %s completa, sem descrição', (tipo, categoriaId) => {
+  expect(errosDoLancamento({ ...valido, tipo, categoriaId }, categorias)).toBeNull()
+})
+
+test.each([
+  ['entrada', 1],
+  ['saida', 3],
+] as const)('recusa uma %s com a categoria do outro tipo', (tipo, categoriaId) => {
+  expect(errosDoLancamento({ ...valido, tipo, categoriaId }, categorias)).toEqual({
+    categoriaId: expect.stringMatching(/Escolha uma categoria/),
+  })
+})
+
+test('sem nenhuma categoria do tipo, orienta a criar a primeira', () => {
+  const [mercado] = categorias
+  expect(errosDoLancamento({ ...valido, tipo: 'entrada' }, [mercado])?.categoriaId).toMatch(/Crie a primeira/)
 })
 
 test('aceita um centavo', () => {

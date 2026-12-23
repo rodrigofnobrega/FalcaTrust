@@ -1,8 +1,11 @@
 import { expect, test } from 'vitest'
-import { comANova, descreverUso, erroDaExclusao, erroDoNome } from './categorias'
+import { agruparPorTipo, comANova, descreverUso, erroDaExclusao, erroDoNome, trocarTipo } from './categorias'
+import type { Categoria, Tipo } from './db'
+import type { Filtro } from './historico'
 
-const mercado = { id: 1, nome: 'Mercado' }
-const saude = { id: 2, nome: 'Saúde' }
+const mercado: Categoria = { id: 1, tipo: 'saida', nome: 'Mercado' }
+const saude: Categoria = { id: 2, tipo: 'saida', nome: 'Saúde' }
+const salario: Categoria = { id: 4, tipo: 'entrada', nome: 'Salário' }
 
 test('recusa nome vazio', () => {
   expect(erroDoNome('', [])).toMatch(/sem nome/)
@@ -48,4 +51,31 @@ test('mostra a categoria recém-criada antes de a consulta trazê-la', () => {
 test('não repete a categoria nova quando a consulta já a traz', () => {
   expect(comANova([mercado, saude], saude)).toEqual([mercado, saude])
   expect(comANova([mercado])).toEqual([mercado])
+})
+
+test('agrupa por tipo, na ordem recebida e sem mostrar um grupo vazio', () => {
+  expect(agruparPorTipo([saude, salario, mercado])).toEqual([
+    { tipo: 'entrada', titulo: 'Entradas', doTipo: [salario] },
+    { tipo: 'saida', titulo: 'Saídas', doTipo: [saude, mercado] },
+  ])
+  expect(agruparPorTipo([mercado])).toEqual([{ tipo: 'saida', titulo: 'Saídas', doTipo: [mercado] }])
+  expect(agruparPorTipo([])).toEqual([])
+})
+
+test('trocar o tipo solta a categoria do outro e mantém o resto', () => {
+  const escolha = { tipo: 'saida' as const, categoriaId: mercado.id, valor: 1990 }
+  expect(trocarTipo<{ tipo: Tipo; categoriaId?: number }>(escolha, 'entrada', [mercado, salario])).toEqual({
+    tipo: 'entrada',
+    categoriaId: undefined,
+    valor: 1990,
+  })
+})
+
+test('trocar o tipo mantém a categoria que serve para o novo', () => {
+  const todos: Filtro = { tipo: 'todos', categoriaId: salario.id }
+  expect(trocarTipo(todos, 'entrada', [mercado, salario])).toEqual({ tipo: 'entrada', categoriaId: salario.id })
+  expect(trocarTipo(todos, 'saida', [mercado, salario])).toEqual({ tipo: 'saida', categoriaId: undefined })
+
+  const entradas: Filtro = { tipo: 'entrada', categoriaId: salario.id }
+  expect(trocarTipo(entradas, 'todos', [mercado, salario])).toEqual(todos)
 })

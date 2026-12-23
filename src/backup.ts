@@ -3,6 +3,7 @@ import { erroDoNome } from './categorias'
 import { hoje } from './datas'
 import { db, type AjusteDoSaldo, type Categoria, type Lancamento, type Recorrencia } from './db'
 import { gerarLancamentos } from './recorrencias'
+import { separarPorTipo, type CategoriaSemTipo } from './separacao'
 
 export interface Dados {
   categorias: Categoria[]
@@ -12,8 +13,10 @@ export interface Dados {
   ajusteDoSaldo?: AjusteDoSaldo
 }
 
+type DadosDoArquivo = Omit<Dados, 'categorias'> & { categorias: CategoriaSemTipo[] }
+
 const APP = 'FalcaTrust'
-const VERSAO = 1
+const VERSAO = 2
 
 const NAO_E_BACKUP =
   'Esse arquivo não cola: não é um backup do FalcaTrust. Nada foi alterado. Escolha um JSON exportado por aqui.'
@@ -27,7 +30,6 @@ const valor = z.int().check(z.positive())
 const data = z.iso.date()
 const texto = z.string().check(z.refine((escrito) => escrito !== '' && escrito === escrito.trim()))
 
-const categoria = z.object({ id, nome: texto })
 const lancamento = z.object({ id, tipo, valor, data, categoriaId: id, descricao: z.optional(texto) })
 const recorrencia = z.object({
   id,
@@ -44,18 +46,26 @@ const ajusteDoSaldo = z.object({
   valor: z.int(),
 })
 
+const comum = {
+  app: z.literal(APP),
+  exportadoEm: data,
+  lancamentos: z.array(lancamento).check(z.refine(idsUnicos)),
+  recorrencias: z.array(recorrencia).check(z.refine(idsUnicos)),
+  // Opcional porque os primeiros backups não tinham saldo.
+  ajusteDoSaldo: z.optional(ajusteDoSaldo),
+}
+
 const formato = z
-  .object({
-    app: z.literal(APP),
-    versao: z.literal(VERSAO),
-    exportadoEm: data,
-    categorias: z.array(categoria).check(z.refine(idsUnicos), z.refine(nomesUnicos)),
-    lancamentos: z.array(lancamento).check(z.refine(idsUnicos)),
-    recorrencias: z.array(recorrencia).check(z.refine(idsUnicos)),
-    // Opcional porque os primeiros backups não tinham saldo.
-    ajusteDoSaldo: z.optional(ajusteDoSaldo),
-  })
-  .check(z.refine(categoriasExistem))
+  .union([
+    // Na versão 1, a categoria não tinha tipo e valia para os dois.
+    z.object({ ...comum, versao: z.literal(1), categorias: z.array(z.object({ id, nome: texto })) }),
+    z.object({ ...comum, versao: z.literal(VERSAO), categorias: z.array(z.object({ id, tipo, nome: texto })) }),
+  ])
+  .check(
+    z.refine(({ categorias }) => idsUnicos(categorias)),
+    z.refine(({ categorias }) => nomesUnicos(categorias)),
+    z.refine(categoriasServem),
+  )
 
 const formatoMaisNovo = z.object({ app: z.literal(APP), versao: z.int().check(z.gt(VERSAO)) })
 
@@ -72,13 +82,14 @@ export function lerArquivo(conteudo: string): { dados: Dados } | { erro: string 
   const resultado = z.safeParse(formato, json)
   if (!resultado.success) return { erro: NAO_E_BACKUP }
 
-  const { categorias, lancamentos, recorrencias, ajusteDoSaldo } = resultado.data
-  return { dados: { categorias, lancamentos, recorrencias, ajusteDoSaldo } }
+  return { dados: { ...separarPorTipo(resultado.data), ajusteDoSaldo: resultado.data.ajusteDoSaldo } }
 }
 
 /** Baixa um arquivo com todos os dados. */
 export async function exportarDados(): Promise<void> {
-  const dados = await listarTudo()
+  const { ajusteDoSaldo, ...registros } = await listarTudo()
+  // O que uma aba na versão antiga acabou de gravar tornaria o arquivo inválido.
+  const dados = { ...separarPorTipo(registros), ajusteDoSaldo }
   const exportadoEm = hoje()
   baixar(`falcatrust-${exportadoEm}.json`, montarArquivo(dados, exportadoEm))
 }
@@ -111,13 +122,21 @@ function idsUnicos(registros: { id: number }[]): boolean {
   return new Set(registros.map(({ id }) => id)).size === registros.length
 }
 
-function nomesUnicos(categorias: Categoria[]): boolean {
-  return categorias.every(({ nome }, indice) => !erroDoNome(nome, categorias.slice(indice + 1)))
+/** Entre as do mesmo tipo ou, na versão 1, entre todas. */
+function nomesUnicos(categorias: CategoriaSemTipo[]): boolean {
+  return categorias.every(({ tipo, nome }, indice) => {
+    const seguintes = categorias.slice(indice + 1)
+    return !erroDoNome(nome, seguintes.filter((outra) => outra.tipo === tipo))
+  })
 }
 
-function categoriasExistem({ categorias, lancamentos, recorrencias }: Dados): boolean {
-  const ids = new Set(categorias.map(({ id }) => id))
-  return [...lancamentos, ...recorrencias].every(({ categoriaId }) => ids.has(categoriaId))
+/** Cada registro aponta para uma categoria do tipo dele ou, na versão 1, para qualquer uma que exista. */
+function categoriasServem({ categorias, lancamentos, recorrencias }: DadosDoArquivo): boolean {
+  const porId = new Map(categorias.map((categoria) => [categoria.id, categoria]))
+  return [...lancamentos, ...recorrencias].every(({ tipo, categoriaId }) => {
+    const categoria = porId.get(categoriaId)
+    return categoria !== undefined && (categoria.tipo ?? tipo) === tipo
+  })
 }
 
 /** Lê em uma só transação, para o arquivo não misturar o antes e o depois de uma gravação. */

@@ -1,5 +1,6 @@
 import { useRef, useState, type SubmitEvent } from 'react'
 import { flushSync } from 'react-dom'
+import { trocarTipo } from '../categorias'
 import { Botao } from '../componentes/Botao'
 import { Campo } from '../componentes/Campo'
 import { CampoDeValor } from '../componentes/CampoDeValor'
@@ -8,10 +9,10 @@ import { Folha } from '../componentes/Folha'
 import { MensagemDeErro } from '../componentes/MensagemDeErro'
 import { Select } from '../componentes/Select'
 import { SeletorDeTipo } from '../componentes/SeletorDeTipo'
-import { db, type Categoria, type Recorrencia } from '../db'
+import { db, type Categoria, type Recorrencia, type Tipo } from '../db'
 import { formatarReais } from '../dinheiro'
 import type { ErrosDoLancamento } from '../lancamentos'
-import { avisoDeMesCurto, salvarRecorrencia } from '../recorrencias'
+import { avisoDeMesCurto, salvarRecorrencia, type RecorrenciaEmEdicao } from '../recorrencias'
 import { useCampoDeCategoria } from './useCampoDeCategoria'
 
 const DIAS = Array.from({ length: 31 }, (_, indice) => indice + 1)
@@ -24,18 +25,24 @@ interface Props {
 
 export function FolhaDeRecorrencia({ recorrencia, categorias, aoFechar }: Props) {
   const folha = useRef<HTMLDialogElement>(null)
-  const [rascunho, setRascunho] = useState(recorrencia)
+  const [rascunho, setRascunho] = useState<RecorrenciaEmEdicao>(recorrencia)
   const [erros, setErros] = useState<ErrosDoLancamento>({})
   const [falha, setFalha] = useState<string | null>(null)
   const [excluindo, setExcluindo] = useState(false)
 
-  function mudar<Nome extends keyof Recorrencia>(nome: Nome, valor: Recorrencia[Nome]) {
+  function mudar<Nome extends keyof RecorrenciaEmEdicao>(nome: Nome, valor: RecorrenciaEmEdicao[Nome]) {
     setRascunho({ ...rascunho, [nome]: valor })
     setErros({ ...erros, [nome]: undefined })
   }
 
+  function mudarTipo(tipo: Tipo) {
+    setRascunho(trocarTipo(rascunho, tipo, categorias))
+    setErros({ ...erros, categoriaId: undefined })
+  }
+
   const categoria = useCampoDeCategoria({
     categorias,
+    tipo: rascunho.tipo,
     valor: rascunho.categoriaId,
     erro: erros.categoriaId,
     aoMudar: (id) => mudar('categoriaId', id),
@@ -60,7 +67,7 @@ export function FolhaDeRecorrencia({ recorrencia, categorias, aoFechar }: Props)
     <>
       <Folha ref={folha} titulo="Editar recorrência" aoFechar={aoFechar}>
         <form noValidate onSubmit={salvar} className="grid gap-4">
-          <SeletorDeTipo valor={rascunho.tipo} aoMudar={(tipo) => mudar('tipo', tipo)} />
+          <SeletorDeTipo valor={rascunho.tipo} aoMudar={mudarTipo} />
           <CampoDeValor
             rotulo="Valor"
             erro={erros.valor}
