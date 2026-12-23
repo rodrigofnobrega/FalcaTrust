@@ -1,10 +1,12 @@
-import { addMonths, getDate, getDaysInMonth, parseISO, setDate, startOfMonth } from 'date-fns'
+import { addMonths, getDate, getDaysInMonth, parseISO, setDate, startOfMonth, subMonths } from 'date-fns'
 import { hoje, paraIso } from './datas'
 import { db, type Lancamento, type Recorrencia } from './db'
 import { errosDoLancamento, limparDescricao, salvarLancamento, type ErrosDoLancamento, type Rascunho } from './lancamentos'
 
-/** Recorrência em edição, que fica sem categoria ao trocar de tipo. */
-export type RecorrenciaEmEdicao = Omit<Recorrencia, 'categoriaId'> & Pick<Rascunho, 'categoriaId'>
+/** Recorrência em edição, que fica sem categoria ao trocar de tipo. A nova ainda não tem `id` nem data gerada. */
+export type RecorrenciaEmEdicao = Omit<Recorrencia, 'id' | 'categoriaId' | 'ultimaDataGerada'> &
+  Partial<Pick<Recorrencia, 'id' | 'ultimaDataGerada'>> &
+  Pick<Rascunho, 'categoriaId'>
 
 /** O que uma recorrência gera, com a `ultimaDataGerada` que impede gerar de novo. */
 interface Geracao {
@@ -23,6 +25,18 @@ export function gerarVencidos(recorrencia: Recorrencia, dataDeHoje: string): Ger
     ultimaDataGerada = data
   }
   return { lancamentos, ultimaDataGerada }
+}
+
+/** A próxima vez que o dia chega, contando hoje. */
+export function primeiroLancamento(diaDoMes: number, dataDeHoje: string): string {
+  return proximaData(antesDoPrimeiro(diaDoMes, dataDeHoje), diaDoMes)
+}
+
+/** A `ultimaDataGerada` de uma recorrência nova, para a geração começar no primeiro lançamento. */
+export function antesDoPrimeiro(diaDoMes: number, dataDeHoje: string): string {
+  const mes = startOfMonth(parseISO(dataDeHoje))
+  const nesteMes = diaNoMes(mes, diaDoMes)
+  return nesteMes < dataDeHoje ? nesteMes : diaNoMes(subMonths(mes, 1), diaDoMes)
 }
 
 /** Explica o que acontece com um dia que nem todo mês tem, ou vazio se todos tiverem. */
@@ -68,24 +82,32 @@ export function salvarLancamentoRecorrente(rascunho: Rascunho): Promise<ErrosDoL
   })
 }
 
-/** Muda os próximos lançamentos da recorrência. Devolve os erros que impediram, ou null. */
+/** Cria a recorrência, ou muda os próximos lançamentos dela. Devolve os erros que impediram, ou null. */
 export function salvarRecorrencia(recorrencia: RecorrenciaEmEdicao): Promise<ErrosDoLancamento | null> {
-  const { id, tipo, valor, categoriaId, descricao, diaDoMes, ultimaDataGerada } = recorrencia
+  const { id, tipo, valor, categoriaId, descricao, diaDoMes } = recorrencia
 
   return db.transaction('rw', db.recorrencias, db.lancamentos, db.categorias, async () => {
+    const ultimaDataGerada = recorrencia.ultimaDataGerada ?? antesDoPrimeiro(diaDoMes, hoje())
     const erros = errosDoLancamento({ tipo, valor, categoriaId, data: ultimaDataGerada }, await db.categorias.toArray())
     if (erros) return erros
 
-    // Não regrava a `ultimaDataGerada`, que pode ter avançado enquanto a folha estava aberta.
-    await db.recorrencias.update(id, { tipo, valor, categoriaId, descricao: limparDescricao(descricao), diaDoMes })
-    // O novo dia pode já ter passado neste mês.
+    const dados = { tipo, valor, categoriaId: categoriaId!, descricao: limparDescricao(descricao), diaDoMes }
+    // Ao editar, não regrava a `ultimaDataGerada`, que pode ter avançado enquanto a folha estava aberta.
+    await (id === undefined
+      ? db.recorrencias.add({ ...dados, ultimaDataGerada })
+      : db.recorrencias.update(id, dados))
+    // O dia pode ser hoje ou, ao editar, já ter passado neste mês.
     await gerarLancamentos()
     return null
   })
 }
 
-/** O dia no mês seguinte ao da data, ou o último dia de um mês mais curto. */
+/** O dia no mês seguinte ao da data. */
 function proximaData(data: string, diaDoMes: number): string {
-  const mes = addMonths(startOfMonth(parseISO(data)), 1)
+  return diaNoMes(addMonths(startOfMonth(parseISO(data)), 1), diaDoMes)
+}
+
+/** O dia no mês, ou o último dia de um mês mais curto. */
+function diaNoMes(mes: Date, diaDoMes: number): string {
   return paraIso(setDate(mes, Math.min(diaDoMes, getDaysInMonth(mes))))
 }
