@@ -5,13 +5,14 @@ import { Cabecalho } from '../componentes/Cabecalho'
 import { Campo } from '../componentes/Campo'
 import { EstadoVazio } from '../componentes/EstadoVazio'
 import { Item, LINHA } from '../componentes/Item'
+import { Presenca } from '../componentes/Presenca'
 import { Segmentado } from '../componentes/Segmentado'
 import { ValorComSinal } from '../componentes/ValorComSinal'
 import type { Lancamento } from '../db'
 import { agruparPorDia, estaFiltrando, filtrarLancamentos, rotuloDoDia, SEM_FILTRO, type Filtro } from '../historico'
 import { listarLancamentos } from '../lancamentos'
+import { useAnimarLista } from '../useAnimarLista'
 import { useConsulta } from '../useConsulta'
-import { BotaoLancar } from './BotaoLancar'
 import { BotaoDeCategoria, FolhaDeEscolha } from './EscolhaDeCategoria'
 import { FolhaDeLancamento } from './FolhaDeLancamento'
 
@@ -30,6 +31,7 @@ export function Historico() {
   const campoCategoria = useRef<HTMLButtonElement>(null)
   const nomes = new Map(categorias?.map(({ id, nome }) => [id, nome]))
   const encontrados = filtrarLancamentos(lancamentos ?? [], filtro)
+  const animar = useAnimarLista(lancamentos, filtro)
 
   function limparFiltros() {
     setFiltro(SEM_FILTRO)
@@ -41,75 +43,88 @@ export function Historico() {
     <>
       <Cabecalho titulo="Histórico" />
 
-      {lancamentos?.length === 0 && (
-        <EstadoVazio
-          icone="historico"
-          titulo="Ficha limpa, por enquanto"
-          texto="Tudo o que você lançar aparece aqui, dia por dia. Toque em Lançar para começar."
-        />
-      )}
-
-      {categorias && lancamentos && lancamentos.length > 0 && (
-        <>
-          <div className="grid gap-3">
-            <Segmentado
-              rotulo="Tipo"
-              opcoes={TIPOS}
-              valor={filtro.tipo}
-              aoMudar={(tipo) => setFiltro(trocarTipo(filtro, tipo, categorias))}
-            />
-            <Campo rotulo="Categoria">
-              {(controle) => (
-                <BotaoDeCategoria
-                  {...controle}
-                  ref={campoCategoria}
-                  escolhida={nomes.get(filtro.categoriaId!)}
-                  onClick={() => setEscolhendo(true)}
-                />
-              )}
-            </Campo>
-          </div>
-
-          {estaFiltrando(filtro) && (
-            <div className="mt-2 -ml-3 flex">
-              <Botao variante="texto" onClick={limparFiltros}>
-                Limpar filtros
-              </Botao>
-            </div>
-          )}
-
-          {encontrados.length === 0 && (
+      <div className="relative">
+        <Presenca className="troca">
+          {lancamentos?.length === 0 && (
             <EstadoVazio
               icone="historico"
-              titulo="Nenhum suspeito encontrado"
-              texto="Nada combina com esses filtros. Troque ou limpe um deles."
+              titulo="Ficha limpa, por enquanto"
+              texto="Tudo o que você lançar aparece aqui, dia por dia. Toque em Lançar para começar."
             />
           )}
 
-          {agruparPorDia(encontrados).map(([data, doDia]) => (
-            <section key={data}>
-              <h2 className="pt-5 pb-1 text-rotulo font-semibold text-apoio">{rotuloDoDia(data)}</h2>
-              <ul>
-                {doDia.map((lancamento) => {
-                  const { id, tipo, valor, categoriaId, descricao } = lancamento
-                  const categoria = nomes.get(categoriaId) ?? ''
-                  return (
-                    <li key={id}>
-                      <button type="button" className={LINHA} onClick={() => setEditado(lancamento)}>
-                        <Item titulo={descricao ?? categoria} detalhe={descricao && categoria}>
-                          <ValorComSinal tipo={tipo} valor={valor} />
-                        </Item>
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
-            </section>
-          ))}
-        </>
-      )}
+          {categorias && lancamentos && lancamentos.length > 0 && (
+            <div>
+              <div className="grid gap-3">
+                <Segmentado
+                  rotulo="Tipo"
+                  opcoes={TIPOS}
+                  valor={filtro.tipo}
+                  aoMudar={(tipo) => setFiltro(trocarTipo(filtro, tipo, categorias))}
+                />
+                <Campo rotulo="Categoria">
+                  {(controle) => (
+                    <BotaoDeCategoria
+                      {...controle}
+                      ref={campoCategoria}
+                      escolhida={nomes.get(filtro.categoriaId!)}
+                      onClick={() => setEscolhendo(true)}
+                    />
+                  )}
+                </Campo>
+              </div>
 
-      <BotaoLancar />
+              <Presenca className="abre">
+                {estaFiltrando(filtro) && (
+                  <div className="-ml-3 flex pt-2">
+                    <Botao variante="texto" onClick={limparFiltros}>
+                      Limpar filtros
+                    </Botao>
+                  </div>
+                )}
+              </Presenca>
+
+              <div className="relative">
+                <Presenca className="troca">
+                  {encontrados.length === 0 ? (
+                    <EstadoVazio
+                      key="vazio"
+                      icone="historico"
+                      titulo="Nenhum suspeito encontrado"
+                      texto="Nada combina com esses filtros. Troque ou limpe um deles."
+                    />
+                  ) : (
+                    <div key="dias">
+                      <Presenca className="abre linha" animar={animar}>
+                        {agruparPorDia(encontrados).map(([data, doDia]) => (
+                          <section key={data}>
+                            <h2 className="pt-5 pb-1 text-rotulo font-semibold text-apoio">{rotuloDoDia(data)}</h2>
+                            <ul>
+                              <Presenca como="li" className="abre linha" animar={animar}>
+                                {doDia.map((lancamento) => {
+                                  const { id, tipo, valor, categoriaId, descricao } = lancamento
+                                  const categoria = nomes.get(categoriaId) ?? ''
+                                  return (
+                                    <button key={id} type="button" className={LINHA} onClick={() => setEditado(lancamento)}>
+                                      <Item titulo={descricao ?? categoria} detalhe={descricao && categoria}>
+                                        <ValorComSinal tipo={tipo} valor={valor} />
+                                      </Item>
+                                    </button>
+                                  )
+                                })}
+                              </Presenca>
+                            </ul>
+                          </section>
+                        ))}
+                      </Presenca>
+                    </div>
+                  )}
+                </Presenca>
+              </div>
+            </div>
+          )}
+        </Presenca>
+      </div>
 
       {categorias && escolhendo && (
         <FolhaDeEscolha

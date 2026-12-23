@@ -1,9 +1,12 @@
-import { useLayoutEffect } from 'react'
-import { Navigate, NavLink, Route, Routes } from 'react-router'
+import { useEffect, useLayoutEffect, useState, type CSSProperties } from 'react'
+import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router'
+import { sentidoDaTroca } from './animacao'
 import { Icone, type NomeDoIcone } from './componentes/Icone'
+import { Presenca } from './componentes/Presenca'
 import { separarCategorias } from './db'
 import { gerarLancamentos } from './recorrencias'
 import { Ajustes } from './telas/Ajustes'
+import { BotaoLancar } from './telas/BotaoLancar'
 import { Categorias } from './telas/Categorias'
 import { Historico } from './telas/Historico'
 import { Recorrencias } from './telas/Recorrencias'
@@ -16,8 +19,16 @@ const abas: { para: string; texto: string; icone: NomeDoIcone }[] = [
   { para: '/ajustes', texto: 'Ajustes', icone: 'ajustes' },
 ]
 
+const COM_LANCAR = ['/', '/historico']
+
 export function App() {
   const dataDeHoje = useHoje()
+  const location = useLocation()
+  const { pathname } = location
+  const [troca, setTroca] = useState({ pathname, sentido: 0, rolagem: 0 })
+  if (troca.pathname !== pathname) {
+    setTroca({ pathname, sentido: sentidoDaTroca(troca.pathname, pathname), rolagem: window.scrollY })
+  }
 
   // Roda antes das consultas das telas, para o saldo do novo dia já aparecer com as recorrências dele.
   useLayoutEffect(() => {
@@ -27,17 +38,33 @@ export function App() {
     return () => document.removeEventListener('visibilitychange', atualizarSeVisivel)
   }, [dataDeHoje])
 
+  useEffect(() => {
+    // Ouve antes do roteador, para a folha aberta sair animada e soltar o foco antes de a tela mudar.
+    window.addEventListener('popstate', fecharDialogos)
+    return () => window.removeEventListener('popstate', fecharDialogos)
+  }, [])
+
   return (
     <div className="flex min-h-dvh flex-col">
-      <main className="mx-auto w-full max-w-120 flex-1 px-5 pt-[calc(12px+env(safe-area-inset-top))] pb-6">
-        <Routes>
-          <Route path="/" element={<Resumo dataDeHoje={dataDeHoje} />} />
-          <Route path="/historico" element={<Historico />} />
-          <Route path="/ajustes" element={<Ajustes dataDeHoje={dataDeHoje} />} />
-          <Route path="/ajustes/categorias" element={<Categorias />} />
-          <Route path="/ajustes/recorrencias" element={<Recorrencias />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+      {/* O recorte esconde o que a tela que entra e a que sai têm além da borda, sem prender a rolagem. */}
+      <main className="mx-auto w-full max-w-120 flex-1 overflow-clip px-5 pt-[calc(12px+env(safe-area-inset-top))] pb-6">
+        <div
+          className="relative"
+          style={{ '--sentido': troca.sentido, '--rolagem': `${-troca.rolagem}px` } as CSSProperties}
+        >
+          <Presenca className="troca tela">
+            <Routes key={pathname} location={location}>
+              <Route path="/" element={<Resumo dataDeHoje={dataDeHoje} />} />
+              <Route path="/historico" element={<Historico />} />
+              <Route path="/ajustes" element={<Ajustes dataDeHoje={dataDeHoje} />} />
+              <Route path="/ajustes/categorias" element={<Categorias />} />
+              <Route path="/ajustes/recorrencias" element={<Recorrencias />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Presenca>
+        </div>
+        {/* Fora da tela, que ao deslizar deixaria o botão fixo preso nela. */}
+        <Presenca>{COM_LANCAR.includes(pathname) && <BotaoLancar />}</Presenca>
       </main>
       <nav
         aria-label="Principal"
@@ -60,6 +87,10 @@ export function App() {
       </nav>
     </div>
   )
+}
+
+function fecharDialogos() {
+  document.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach((dialogo) => dialogo.close())
 }
 
 function atualizarSeVisivel() {

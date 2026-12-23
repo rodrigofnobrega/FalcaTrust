@@ -5,6 +5,7 @@ import { evolucaoDosGastos, gastosPorCategoria, nomeDoPonto, rotuloDoEixo, type 
 import type { Periodo, Recorte } from '../periodo'
 import { useConsulta } from '../useConsulta'
 import { EstadoVazio } from './EstadoVazio'
+import { Presenca } from './Presenca'
 
 /** `--tempo-valor` e `--ease-entrada`, que o Recharts não lê do CSS. Ele respeita `prefers-reduced-motion`. */
 const ANIMACAO = { animationDuration: 480, animationEasing: 'cubic-bezier(0.16,1,0.3,1)' } as const
@@ -29,32 +30,38 @@ interface Props {
 /** Carregado sob demanda, por causa do tamanho do Recharts. */
 export default function Graficos({ recorte, periodo, lancamentos }: Props) {
   const categorias = useConsulta(listarNomes)
-  if (!categorias) return null
-
-  const porCategoria = gastosPorCategoria(lancamentos, categorias)
-  if (porCategoria.length === 0) {
-    return <EstadoVazio icone="resumo" titulo="Nada sumiu por aqui" texto="Só entrou dinheiro. Nenhum gasto para investigar." />
-  }
+  const porCategoria = categorias && gastosPorCategoria(lancamentos, categorias)
 
   return (
-    <>
-      <section aria-label="Gastos por categoria">
-        <h2 className="mt-8 mb-2 text-secao">Os suspeitos</h2>
-        <ul>
-          {porCategoria.map(({ id, nome, gasto }) => (
-            <li key={id} className="py-[7px]">
-              <div className="mb-1.5 flex items-end justify-between gap-3">
-                <span className="min-w-0 wrap-anywhere">{nome}</span>
-                <span className="font-semibold whitespace-nowrap">{formatarReais(gasto)}</span>
-              </div>
-              {/* Um gráfico por categoria deixa o nome quebrar linha, o que o eixo do Recharts não faz. */}
-              <BarraDaCategoria gasto={gasto} maior={porCategoria[0].gasto} />
-            </li>
-          ))}
-        </ul>
-      </section>
-      {recorte !== 'dia' && <Evolucao recorte={recorte} pontos={evolucaoDosGastos(recorte, periodo, lancamentos)} />}
-    </>
+    <div className="relative">
+      <Presenca className="troca">
+        {porCategoria?.length === 0 && (
+          <EstadoVazio icone="resumo" titulo="Nada sumiu por aqui" texto="Só entrou dinheiro. Nenhum gasto para investigar." />
+        )}
+        {porCategoria && porCategoria.length > 0 && (
+          <div>
+            <section aria-label="Gastos por categoria">
+              <h2 className="mt-8 mb-2 text-secao">Os suspeitos</h2>
+              <ul>
+                {porCategoria.map(({ id, nome, gasto }) => (
+                  <li key={id} className="py-[7px]">
+                    <div className="mb-1.5 flex items-end justify-between gap-3">
+                      <span className="min-w-0 wrap-anywhere">{nome}</span>
+                      <span className="font-semibold whitespace-nowrap">{formatarReais(gasto)}</span>
+                    </div>
+                    {/* Um gráfico por categoria deixa o nome quebrar linha, o que o eixo do Recharts não faz. */}
+                    <BarraDaCategoria gasto={gasto} maior={porCategoria[0].gasto} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+            <Presenca className="troca">
+              {recorte !== 'dia' && <Evolucao recorte={recorte} pontos={evolucaoDosGastos(recorte, periodo, lancamentos)} />}
+            </Presenca>
+          </div>
+        )}
+      </Presenca>
+    </div>
   )
 }
 

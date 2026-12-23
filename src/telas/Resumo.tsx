@@ -5,12 +5,12 @@ import { Calendario } from '../componentes/Calendario'
 import { EstadoVazio } from '../componentes/EstadoVazio'
 import { Icone } from '../componentes/Icone'
 import { MensagemDeErro } from '../componentes/MensagemDeErro'
+import { Presenca } from '../componentes/Presenca'
 import { Segmentado } from '../componentes/Segmentado'
 import { TotaisDoPeriodo } from '../componentes/TotaisDoPeriodo'
 import { hoje } from '../datas'
 import { andarPeriodo, listarLancamentosDoPeriodo, nomeDoPeriodo, periodoDe, totaisDe, type Recorte } from '../periodo'
 import { useConsulta } from '../useConsulta'
-import { BotaoLancar } from './BotaoLancar'
 import { SaldoDaConta } from './SaldoDaConta'
 
 // Sem o `catch`, o pedaço que não chega (sem rede, ou versão nova publicada) derrubaria o app inteiro.
@@ -25,7 +25,7 @@ const RECORTES: { valor: Recorte; texto: string }[] = [
 
 function GraficosIndisponiveis() {
   return (
-    <div className="mt-8">
+    <div className="mt-8 transition-opacity duration-(--tempo-tela) ease-entrada starting:opacity-0">
       <MensagemDeErro>Os gráficos fugiram antes de chegar. Recarregue a página para ir atrás deles.</MensagemDeErro>
     </div>
   )
@@ -38,13 +38,12 @@ export function Resumo({ dataDeHoje }: { dataDeHoje: string }) {
   const [data, setData] = useState(hoje)
   const { inicio, fim } = periodoDe(recorte, data)
   const consulta = useCallback(
-    async () => ({ inicio, fim, lancamentos: await listarLancamentosDoPeriodo({ inicio, fim }) }),
-    [inicio, fim],
+    async () => ({ recorte, periodo: { inicio, fim }, lancamentos: await listarLancamentosDoPeriodo({ inicio, fim }) }),
+    [recorte, inicio, fim],
   )
   const resultado = useConsulta(consulta)
   // Até a consulta nova responder, o resultado ainda é o do período anterior.
-  const doPeriodo = resultado?.inicio === inicio && resultado.fim === fim
-  const lancamentos = doPeriodo ? resultado.lancamentos : undefined
+  const esperando = resultado?.periodo.inicio !== inicio || resultado.periodo.fim !== fim
 
   function trocarRecorte(novo: Recorte) {
     setRecorte(novo)
@@ -93,24 +92,24 @@ export function Resumo({ dataDeHoje }: { dataDeHoje: string }) {
       </div>
       <Segmentado rotulo="Período" opcoes={RECORTES} valor={recorte} aoMudar={trocarRecorte} />
 
-      {/* Invisível durante a espera, para guardar o lugar sem mostrar número nenhum. */}
-      <div className={lancamentos ? undefined : 'invisible'}>
-        <TotaisDoPeriodo {...totaisDe(lancamentos ?? [])} />
+      {/* Na espera, o período anterior some sem sair do lugar, e as barras partem dele ao chegar o novo. */}
+      <div className="espera relative" inert={esperando}>
+        <TotaisDoPeriodo {...totaisDe(resultado?.lancamentos ?? [])} />
+        <Presenca className="troca">
+          {resultado?.lancamentos.length === 0 && (
+            <EstadoVazio
+              icone="resumo"
+              titulo="Nenhuma falcatrua por aqui"
+              texto="Ou você foi santo neste período, ou falta lançar alguma coisa."
+            />
+          )}
+          {resultado && resultado.lancamentos.length > 0 && (
+            <Suspense>
+              <Graficos {...resultado} />
+            </Suspense>
+          )}
+        </Presenca>
       </div>
-      {lancamentos?.length === 0 && (
-        <EstadoVazio
-          icone="resumo"
-          titulo="Nenhuma falcatrua por aqui"
-          texto="Ou você foi santo neste período, ou falta lançar alguma coisa."
-        />
-      )}
-      {lancamentos && lancamentos.length > 0 && (
-        <Suspense>
-          <Graficos recorte={recorte} periodo={{ inicio, fim }} lancamentos={lancamentos} />
-        </Suspense>
-      )}
-
-      <BotaoLancar />
     </>
   )
 }
