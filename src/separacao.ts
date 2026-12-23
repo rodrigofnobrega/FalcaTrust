@@ -18,24 +18,30 @@ export function separarPorTipo({ categorias, lancamentos, recorrencias }: Regist
   const usos = [...lancamentos, ...recorrencias]
   const separadas = categorias.map((categoria) => comTipo(categoria, usos))
   const porId = new Map(separadas.map((categoria) => [categoria.id, categoria]))
+  /** Por id, a do outro tipo com o mesmo nome. */
+  const pares = new Map<number, Categoria>()
   let ultimoId = Math.max(0, ...porId.keys())
 
-  function doOutroTipo({ nome }: Categoria, tipo: Tipo): Categoria {
-    const existente = separadas.find((outra) => outra.tipo === tipo && mesmoNome(outra.nome, nome))
-    if (existente) return existente
-
+  function criar(tipo: Tipo, nome: string): Categoria {
     const nova = { id: ++ultimoId, tipo, nome }
     separadas.push(nova)
     return nova
   }
 
+  function parDe({ id, nome }: Categoria, tipo: Tipo): Categoria {
+    const par =
+      pares.get(id) ?? separadas.find((outra) => outra.tipo === tipo && mesmoNome(outra.nome, nome)) ?? criar(tipo, nome)
+    pares.set(id, par)
+    return par
+  }
+
   function ligar<R extends Lancamento | Recorrencia>(registro: R): R {
     const atual = porId.get(registro.categoriaId)
     if (!atual || atual.tipo === registro.tipo) return registro
-    return { ...registro, categoriaId: doOutroTipo(atual, registro.tipo).id }
+    return { ...registro, categoriaId: parDe(atual, registro.tipo).id }
   }
 
-  return { lancamentos: lancamentos.map(ligar), recorrencias: recorrencias.map(ligar), categorias: separadas }
+  return { categorias: separadas, lancamentos: lancamentos.map(ligar), recorrencias: recorrencias.map(ligar) }
 }
 
 export function mesmoNome(a: string, b: string): boolean {
