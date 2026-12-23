@@ -12,6 +12,7 @@ import { db, type Categoria, type Recorrencia } from '../db'
 import { formatarReais } from '../dinheiro'
 import type { ErrosDoLancamento } from '../lancamentos'
 import { avisoDeMesCurto, salvarRecorrencia } from '../recorrencias'
+import { useCampoDeCategoria } from './useCampoDeCategoria'
 
 const DIAS = Array.from({ length: 31 }, (_, indice) => indice + 1)
 
@@ -32,6 +33,13 @@ export function FolhaDeRecorrencia({ recorrencia, categorias, aoFechar }: Props)
     setRascunho({ ...rascunho, [nome]: valor })
     setErros({ ...erros, [nome]: undefined })
   }
+
+  const categoria = useCampoDeCategoria({
+    categorias,
+    valor: rascunho.categoriaId,
+    erro: erros.categoriaId,
+    aoMudar: (id) => mudar('categoriaId', id),
+  })
 
   async function salvar(evento: SubmitEvent) {
     evento.preventDefault()
@@ -59,22 +67,7 @@ export function FolhaDeRecorrencia({ recorrencia, categorias, aoFechar }: Props)
             valor={rascunho.valor}
             aoMudar={(valor) => mudar('valor', valor)}
           />
-          <Campo rotulo="Categoria" erro={erros.categoriaId}>
-            {(controle) => (
-              <Select
-                {...controle}
-                convite="Quem levou?"
-                value={rascunho.categoriaId}
-                onChange={(evento) => mudar('categoriaId', Number(evento.target.value))}
-              >
-                {categorias.map(({ id, nome }) => (
-                  <option key={id} value={id}>
-                    {nome}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Campo>
+          {categoria.campo}
           <Campo rotulo="Dia do mês">
             {(controle) => (
               <Select
@@ -116,6 +109,7 @@ export function FolhaDeRecorrencia({ recorrencia, categorias, aoFechar }: Props)
         </form>
       </Folha>
 
+      {categoria.folha}
       {excluindo && (
         <ConfirmacaoDeExclusao
           recorrencia={recorrencia}

@@ -8,17 +8,15 @@ import { CampoDeData } from '../componentes/CampoDeData'
 import { CampoDeValor } from '../componentes/CampoDeValor'
 import { Confirmacao } from '../componentes/Confirmacao'
 import { Folha } from '../componentes/Folha'
-import { Icone } from '../componentes/Icone'
 import { Interruptor } from '../componentes/Interruptor'
 import { MensagemDeErro } from '../componentes/MensagemDeErro'
-import { Select } from '../componentes/Select'
 import { SeletorDeTipo } from '../componentes/SeletorDeTipo'
 import { hoje } from '../datas'
 import { db, type Categoria, type Lancamento, type Tipo } from '../db'
 import { formatarReais } from '../dinheiro'
 import { rascunhoEm, salvarLancamento, type ErrosDoLancamento, type Rascunho } from '../lancamentos'
 import { avisoDeMesCurto, salvarLancamentoRecorrente } from '../recorrencias'
-import { FolhaDeCategoria } from './FolhaDeCategoria'
+import { useCampoDeCategoria } from './useCampoDeCategoria'
 
 interface Props {
   /** Ausente ao criar um novo. */
@@ -30,20 +28,25 @@ interface Props {
 export function FolhaDeLancamento({ lancamento, categorias, aoFechar }: Props) {
   const folha = useRef<HTMLDialogElement>(null)
   const campoValor = useRef<HTMLInputElement>(null)
-  const campoCategoria = useRef<HTMLSelectElement>(null)
   const gravando = useRef(false)
   const [rascunho, setRascunho] = useState<Rascunho>(() => lancamento ?? rascunhoEm(hoje()))
   const [repetir, setRepetir] = useState(false)
   const [erros, setErros] = useState<ErrosDoLancamento>({})
   const [falha, setFalha] = useState<string | null>(null)
   const [aviso, setAviso] = useState<{ vez: number; texto?: string }>({ vez: 0 })
-  const [criandoCategoria, setCriandoCategoria] = useState(false)
   const [excluindo, setExcluindo] = useState(false)
 
   function mudar<Nome extends keyof Rascunho>(nome: Nome, valor: Rascunho[Nome]) {
     setRascunho({ ...rascunho, [nome]: valor })
     setErros({ ...erros, [nome]: undefined })
   }
+
+  const categoria = useCampoDeCategoria({
+    categorias,
+    valor: rascunho.categoriaId,
+    erro: erros.categoriaId,
+    aoMudar: (id) => mudar('categoriaId', id),
+  })
 
   async function salvar(aoGravar: () => void) {
     // Um toque duplo gravaria duas vezes, inclusive durante a animação de saída.
@@ -94,36 +97,7 @@ export function FolhaDeLancamento({ lancamento, categorias, aoFechar }: Props) {
             valor={rascunho.valor}
             aoMudar={(valor) => mudar('valor', valor)}
           />
-          <Campo rotulo="Categoria" erro={erros.categoriaId}>
-            {(controle) =>
-              categorias.length > 0 ? (
-                <Select
-                  {...controle}
-                  ref={campoCategoria}
-                  convite="Quem levou?"
-                  value={rascunho.categoriaId ?? ''}
-                  onChange={(evento) => mudar('categoriaId', Number(evento.target.value))}
-                >
-                  {categorias.map(({ id, nome }) => (
-                    <option key={id} value={id}>
-                      {nome}
-                    </option>
-                  ))}
-                </Select>
-              ) : (
-                <button
-                  {...controle}
-                  type="button"
-                  aria-label="Categoria: criar a primeira"
-                  onClick={() => setCriandoCategoria(true)}
-                  className={`flex items-center justify-between gap-2 text-left font-semibold text-ativo ${controle.className}`}
-                >
-                  Criar a primeira
-                  <Icone nome="mais" tamanho={20} />
-                </button>
-              )
-            }
-          </Campo>
+          {categoria.campo}
           <CampoDeData
             rotulo="Data"
             erro={erros.data}
@@ -167,15 +141,7 @@ export function FolhaDeLancamento({ lancamento, categorias, aoFechar }: Props) {
         <Aviso {...aviso} />
       </Folha>
 
-      {criandoCategoria && (
-        <FolhaDeCategoria
-          outras={categorias}
-          aoFechar={() => {
-            setCriandoCategoria(false)
-            campoCategoria.current?.focus()
-          }}
-        />
-      )}
+      {categoria.folha}
       {lancamento && excluindo && (
         <ConfirmacaoDeExclusao
           lancamento={lancamento}
