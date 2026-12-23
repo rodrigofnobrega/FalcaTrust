@@ -1,4 +1,5 @@
 import { useEffect, type ComponentProps, type RefObject, type SyntheticEvent } from 'react'
+import { useAreaVisivel } from '../areaVisivel'
 
 export interface PropsDoDialogo {
   /** Dá acesso ao `close()` nativo, a única forma de fechar com animação. */
@@ -13,6 +14,7 @@ export function Dialogo({ ref, aoFechar, ...props }: PropsDoDialogo & Omit<Compo
     ref.current?.showModal()
     ref.current?.querySelector<HTMLElement>('[data-foco]')?.focus()
   }, [ref])
+  useAreaVisivel(ref)
 
   async function esperarAnimacao({ currentTarget: dialogo }: SyntheticEvent<HTMLDialogElement>) {
     // O navegador pode cancelar uma animação no último quadro, o que também conta como fim.

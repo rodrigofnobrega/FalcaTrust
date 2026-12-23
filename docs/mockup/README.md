@@ -104,7 +104,7 @@ Tocar no nome do período abre o seletor da aba atual:
 ## Decisões para aprovar
 
 - **Título do calendário:** tocar nele sobe de dias para meses e de meses para anos. Assim, qualquer data fica a poucos toques, também no formulário de lançamento.
-- **Saldo da conta:** é o número grande do Resumo e fica acima do período, porque não muda com ele. Soma todos os lançamentos até hoje; os de data futura só entram quando o dia chega.
+- **Saldo da conta:** é o número grande do Resumo e fica acima do período, porque não muda com ele. Soma os lançamentos do mês atual até hoje; os de data futura só entram quando o dia chega. Todo dia 1º, recomeça do zero, já contando as recorrências do dia. O mockup ainda soma os lançamentos de todos os meses.
 - **Informar o saldo:** a pessoa digita quanto tem hoje e o app calcula o ponto de partida. Dá para corrigir a qualquer momento em Ajustes. Lançar depois um gasto antigo que o banco já tinha descontado exige corrigir de novo.
 - **Saldo do período:** aparece como "Sobrou" ou "Faltou", sem sinal, abaixo do que entrou e saiu.
 - **Repetir todo mês** aparece só em lançamentos novos. Um lançamento salvo não guarda de qual recorrência veio, então ligar a opção na edição poderia criar uma recorrência repetida.
@@ -113,5 +113,4 @@ Tocar no nome do período abre o seletor da aba atual:
 
 ## Em aberto
 
-- O saldo precisa ser guardado no banco local e entrar no backup. As issues ainda não preveem isso.
 - Com quais categorias o app começa. Sem nenhuma, não dá para salvar o primeiro lançamento. O mockup usa nove de exemplo.
