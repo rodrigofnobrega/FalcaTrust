@@ -18,6 +18,7 @@ const dados: Dados = {
     { id: 3, tipo: 'saida', valor: 145000, categoriaId: 2, descricao: 'Aluguel', diaDoMes: 31, ultimaDataGerada: '2026-11-30' },
     { id: 4, tipo: 'entrada', valor: 300000, categoriaId: 11, diaDoMes: 1, ultimaDataGerada: '2027-02-05' },
   ],
+  ajusteDoSaldo: { mes: '2026-12', valor: -26435 },
 }
 
 // Fora de uso, para que mudar o id não quebre também um vínculo.
@@ -54,6 +55,7 @@ test('descarta os campos que não conhece', () => {
     categorias: valido.categorias.map((registro: object) => ({ ...registro, extra: 1 })),
     lancamentos: valido.lancamentos.map((registro: object) => ({ ...registro, extra: 1 })),
     recorrencias: valido.recorrencias.map((registro: object) => ({ ...registro, extra: 1 })),
+    ajusteDoSaldo: { ...valido.ajusteDoSaldo, extra: 1 },
   }
   expect(lerArquivo(JSON.stringify(comExtras))).toStrictEqual({ dados })
 })
@@ -168,6 +170,42 @@ test.each([
   ['recorrencias', recorrencia],
 ])('recusa id repetido em %s', (lista, repetido) => {
   expect(lerArquivo(JSON.stringify({ ...valido, [lista]: [...valido[lista], repetido] }))).toEqual(recusado)
+})
+
+test('um backup de antes do saldo continua valendo e não traz ajuste', () => {
+  const antigo = { ...valido, ajusteDoSaldo: undefined }
+  expect(JSON.stringify(antigo)).not.toMatch(/ajusteDoSaldo/)
+  expect(lerArquivo(JSON.stringify(antigo))).toEqual({ dados: { ...dados, ajusteDoSaldo: undefined } })
+})
+
+test.each([0, 1, -1, Number.MAX_SAFE_INTEGER, Number.MIN_SAFE_INTEGER])('aceita o ajuste de saldo %i', (valor) => {
+  const comAjuste = { ...dados, ajusteDoSaldo: { mes: '2027-01', valor } }
+  expect(lerArquivo(montarArquivo(comAjuste, '2026-12-22'))).toEqual({ dados: comAjuste })
+})
+
+test.each([
+  { mes: undefined },
+  { mes: '' },
+  { mes: '2026-00' },
+  { mes: '2026-13' },
+  { mes: '2026-1' },
+  { mes: '2026-12-01' },
+  { mes: '12/2026' },
+  { mes: '2026-12\n' },
+  { mes: 202612 },
+  { valor: undefined },
+  { valor: null },
+  { valor: 19.9 },
+  { valor: '1990' },
+  { valor: Number.MAX_SAFE_INTEGER + 1 },
+  { valor: Number.MIN_SAFE_INTEGER - 1 },
+])('recusa o ajuste de saldo com %j', (mudanca) => {
+  const ajusteDoSaldo = { ...dados.ajusteDoSaldo, ...mudanca }
+  expect(lerArquivo(JSON.stringify({ ...valido, ajusteDoSaldo }))).toEqual(recusado)
+})
+
+test.each([null, [], {}, 500])('recusa %j no lugar do ajuste de saldo', (ajusteDoSaldo) => {
+  expect(lerArquivo(JSON.stringify({ ...valido, ajusteDoSaldo }))).toEqual(recusado)
 })
 
 test('em versão mais nova, orienta a atualizar o app, mesmo que o resto tenha mudado', () => {

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { formatarReais, lerDigitacao, lerReais } from './dinheiro'
+import { formatarReais, formatarSaldo, lerDigitacao, lerReais } from './dinheiro'
 
 test.each([
   [0, 'R$ 0,00'],
@@ -9,6 +9,15 @@ test.each([
 ])('formata %i centavos como %s', (centavos, esperado) => {
   // O Intl separa o símbolo do número com espaço não separável.
   expect(formatarReais(centavos).replaceAll('\u00a0', ' ')).toBe(esperado)
+})
+
+test.each([
+  [431827, 'R$ 4.318,27'],
+  [0, 'R$ 0,00'],
+  [-0, 'R$ 0,00'],
+  [-26435, '−R$ 264,35'],
+])('formata o saldo de %i centavos como %s', (centavos, esperado) => {
+  expect(formatarSaldo(centavos).replaceAll('\u00a0', ' ')).toBe(esperado)
 })
 
 test.each([

@@ -11,6 +11,7 @@ import { hoje } from '../datas'
 import { andarPeriodo, listarLancamentosDoPeriodo, nomeDoPeriodo, periodoDe, totaisDe, type Recorte } from '../periodo'
 import { useConsulta } from '../useConsulta'
 import { BotaoLancar } from './BotaoLancar'
+import { SaldoDaConta } from './SaldoDaConta'
 
 // Sem o `catch`, o pedaço que não chega (sem rede, ou versão nova publicada) derrubaria o app inteiro.
 const Graficos = lazy(() => import('../componentes/Graficos').catch(() => ({ default: GraficosIndisponiveis })))
@@ -30,7 +31,7 @@ function GraficosIndisponiveis() {
   )
 }
 
-export function Resumo() {
+export function Resumo({ dataDeHoje }: { dataDeHoje: string }) {
   const idDoSeletor = useId()
   const [recorte, setRecorte] = useState<Recorte>('mes')
   /** Qualquer data dentro do período mostrado. */
@@ -52,9 +53,10 @@ export function Resumo() {
 
   return (
     <>
-      <Cabecalho titulo="Resumo" />
+      <Cabecalho titulo="Resumo" oculto />
+      <SaldoDaConta dataDeHoje={dataDeHoje} />
 
-      <div className="-mx-3 mb-1.5 flex items-center justify-between">
+      <div className="-mx-3 mt-4 mb-1.5 flex items-center justify-between">
         <button
           type="button"
           aria-label="Período anterior"
