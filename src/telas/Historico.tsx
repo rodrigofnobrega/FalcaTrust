@@ -1,18 +1,18 @@
 import { useRef, useState } from 'react'
-import { agruparPorTipo, listarCategorias, trocarTipo } from '../categorias'
+import { listarCategorias, trocarTipo } from '../categorias'
 import { Botao } from '../componentes/Botao'
 import { Cabecalho } from '../componentes/Cabecalho'
 import { Campo } from '../componentes/Campo'
 import { EstadoVazio } from '../componentes/EstadoVazio'
 import { Item, LINHA } from '../componentes/Item'
 import { Segmentado } from '../componentes/Segmentado'
-import { Select } from '../componentes/Select'
 import { ValorComSinal } from '../componentes/ValorComSinal'
 import type { Lancamento } from '../db'
 import { agruparPorDia, estaFiltrando, filtrarLancamentos, rotuloDoDia, SEM_FILTRO, type Filtro } from '../historico'
 import { listarLancamentos } from '../lancamentos'
 import { useConsulta } from '../useConsulta'
 import { BotaoLancar } from './BotaoLancar'
+import { BotaoDeCategoria, FolhaDeEscolha } from './EscolhaDeCategoria'
 import { FolhaDeLancamento } from './FolhaDeLancamento'
 
 const TIPOS: { valor: Filtro['tipo']; texto: string }[] = [
@@ -21,14 +21,13 @@ const TIPOS: { valor: Filtro['tipo']; texto: string }[] = [
   { valor: 'saida', texto: 'Saídas' },
 ]
 
-const TODAS = 'todas'
-
 export function Historico() {
   const categorias = useConsulta(listarCategorias)
   const lancamentos = useConsulta(listarLancamentos)
   const [filtro, setFiltro] = useState(SEM_FILTRO)
   const [editado, setEditado] = useState<Lancamento>()
-  const campoCategoria = useRef<HTMLSelectElement>(null)
+  const [escolhendo, setEscolhendo] = useState(false)
+  const campoCategoria = useRef<HTMLButtonElement>(null)
   const nomes = new Map(categorias?.map(({ id, nome }) => [id, nome]))
   const encontrados = filtrarLancamentos(lancamentos ?? [], filtro)
 
@@ -61,28 +60,12 @@ export function Historico() {
             />
             <Campo rotulo="Categoria">
               {(controle) => (
-                <Select
+                <BotaoDeCategoria
                   {...controle}
                   ref={campoCategoria}
-                  convite="Escolha a categoria"
-                  value={filtro.categoriaId ?? TODAS}
-                  onChange={({ target: { value } }) =>
-                    setFiltro({ ...filtro, categoriaId: value === TODAS ? undefined : Number(value) })
-                  }
-                >
-                  <option value={TODAS}>Todas as categorias</option>
-                  {agruparPorTipo(categorias)
-                    .filter(({ tipo }) => filtro.tipo === 'todos' || filtro.tipo === tipo)
-                    .map(({ tipo, titulo, doTipo }) => (
-                      <optgroup key={tipo} label={titulo}>
-                        {doTipo.map(({ id, nome }) => (
-                          <option key={id} value={id}>
-                            {nome}
-                          </option>
-                        ))}
-                      </optgroup>
-                    ))}
-                </Select>
+                  escolhida={nomes.get(filtro.categoriaId!)}
+                  onClick={() => setEscolhendo(true)}
+                />
               )}
             </Campo>
           </div>
@@ -127,6 +110,19 @@ export function Historico() {
       )}
 
       <BotaoLancar />
+
+      {categorias && escolhendo && (
+        <FolhaDeEscolha
+          categorias={categorias.filter(({ tipo }) => filtro.tipo === 'todos' || filtro.tipo === tipo)}
+          escolhida={filtro.categoriaId}
+          aoEscolher={(categoriaId) => setFiltro({ ...filtro, categoriaId })}
+          aoEscolherTodas={() => setFiltro({ ...filtro, categoriaId: undefined })}
+          aoFechar={() => {
+            setEscolhendo(false)
+            campoCategoria.current?.focus()
+          }}
+        />
+      )}
 
       {categorias && editado && (
         <FolhaDeLancamento

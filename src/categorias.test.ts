@@ -1,5 +1,14 @@
 import { expect, test } from 'vitest'
-import { agruparPorTipo, comANova, descreverUso, erroDaExclusao, erroDoNome, trocarTipo } from './categorias'
+import {
+  agruparPorTipo,
+  buscarCategorias,
+  comANova,
+  descreverResultado,
+  descreverUso,
+  erroDaExclusao,
+  erroDoNome,
+  trocarTipo,
+} from './categorias'
 import type { Categoria, Tipo } from './db'
 import type { Filtro } from './historico'
 
@@ -78,4 +87,33 @@ test('trocar o tipo mantém a categoria que serve para o novo', () => {
 
   const entradas: Filtro = { tipo: 'entrada', categoriaId: salario.id }
   expect(trocarTipo(entradas, 'todos', [mercado, salario])).toEqual(todos)
+})
+
+const emoji: Categoria = { id: 5, tipo: 'saida', nome: '🍕' }
+const todas = [mercado, saude, salario, emoji]
+
+test.each([
+  ['merc', [mercado]],
+  ['CADO', [mercado]],
+  ['saude', [saude]],
+  ['SAÚ', [saude]],
+  ['Sau\u0301de', [saude]],
+  ['  ala  ', [salario]],
+  ['sa', [saude, salario]],
+  ['🍕', [emoji]],
+  ['', todas],
+  ['   ', todas],
+  ['xyz', []],
+])('a busca por "%s" olha qualquer parte do nome, sem caixa nem acentos', (busca, esperadas) => {
+  expect(buscarCategorias(todas, busca)).toEqual(esperadas)
+})
+
+test('a busca encontra um nome acentuado em NFD', () => {
+  expect(buscarCategorias([{ ...saude, nome: 'Sau\u0301de' }], 'saúde')).toHaveLength(1)
+})
+
+test('descreve o resultado da busca', () => {
+  expect(descreverResultado(0)).toMatch(/Nenhum suspeito/)
+  expect(descreverResultado(1)).toBe('1 categoria encontrada')
+  expect(descreverResultado(2)).toBe('2 categorias encontradas')
 })
