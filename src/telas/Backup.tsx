@@ -76,7 +76,8 @@ export function Backup() {
           Importar dados
         </Botao>
         <input ref={campoArquivo} type="file" accept=".json,application/json" hidden onChange={conferir} />
-        <Presenca className="abre -mt-2 *:*:mt-2">
+        {/* Nasce com a altura final, para a rolagem alcançar a mensagem inteira. */}
+        <Presenca className="abre -mt-2 *:*:mt-2 starting:grid-rows-[1fr]">
           {erro && (
             <div ref={trazerParaAVista}>
               <MensagemDeErro>{erro}</MensagemDeErro>

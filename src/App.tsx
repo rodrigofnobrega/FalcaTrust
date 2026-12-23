@@ -25,9 +25,10 @@ export function App() {
   const dataDeHoje = useHoje()
   const location = useLocation()
   const { pathname } = location
-  const [troca, setTroca] = useState({ pathname, sentido: 0, rolagem: 0 })
+  const [troca, setTroca] = useState({ vez: 0, pathname, sentido: 0, rolagem: 0 })
   if (troca.pathname !== pathname) {
-    setTroca({ pathname, sentido: sentidoDaTroca(troca.pathname, pathname), rolagem: window.scrollY })
+    const sentido = sentidoDaTroca(troca.pathname, pathname)
+    setTroca({ vez: troca.vez + 1, pathname, sentido, rolagem: window.scrollY })
   }
 
   // Roda antes das consultas das telas, para o saldo do novo dia já aparecer com as recorrências dele.
@@ -54,7 +55,8 @@ export function App() {
           style={{ '--sentido': troca.sentido, '--rolagem': `${-troca.rolagem}px` } as CSSProperties}
         >
           <Presenca className="troca tela">
-            <Routes key={pathname} location={location}>
+            {/* Pela vez, e não pelo endereço: a tela que ainda está saindo não volta, e a nova recebe o foco. */}
+            <Routes key={troca.vez} location={location}>
               <Route path="/" element={<Resumo dataDeHoje={dataDeHoje} />} />
               <Route path="/historico" element={<Historico />} />
               <Route path="/ajustes" element={<Ajustes dataDeHoje={dataDeHoje} />} />
