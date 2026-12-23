@@ -85,6 +85,14 @@
   --tempo-valor: 480ms;
 }
 
+:root[data-tema="claro"] {
+  color-scheme: light;
+}
+
+:root[data-tema="escuro"] {
+  color-scheme: dark;
+}
+
 @layer base {
   body {
     @apply bg-fundo text-corpo text-texto tabular-nums;
