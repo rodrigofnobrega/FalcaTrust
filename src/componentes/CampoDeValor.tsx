@@ -5,6 +5,7 @@ import { Campo } from './Campo'
 interface Props {
   ref?: RefObject<HTMLInputElement | null>
   rotulo: string
+  dica?: string
   erro?: string | null
   /** Inteiro em centavos. */
   valor: number
@@ -12,9 +13,9 @@ interface Props {
 }
 
 /** Campo de dinheiro que abre o teclado numérico e é preenchido a partir dos centavos. */
-export function CampoDeValor({ ref, rotulo, erro, valor, aoMudar }: Props) {
+export function CampoDeValor({ ref, rotulo, dica, erro, valor, aoMudar }: Props) {
   return (
-    <Campo rotulo={rotulo} erro={erro}>
+    <Campo rotulo={rotulo} dica={dica} erro={erro}>
       {({ className, ...controle }) => (
         <input
           {...controle}

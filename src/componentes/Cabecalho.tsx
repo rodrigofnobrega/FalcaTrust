@@ -5,6 +5,8 @@ import { Icone } from './Icone'
 
 interface Props {
   titulo: string
+  /** Deixa o título só para o leitor de tela, quando outro elemento já abre a tela. */
+  oculto?: boolean
   voltar?: { para: string; rotulo: string }
   children?: ReactNode
 }
@@ -13,9 +15,9 @@ interface Props {
 // ele também leva a rolagem de volta ao topo.
 const focar = (titulo: HTMLElement | null) => titulo?.focus()
 
-export function Cabecalho({ titulo, voltar, children }: Props) {
+export function Cabecalho({ titulo, oculto, voltar, children }: Props) {
   return (
-    <header className="mb-2 flex min-h-12 items-center gap-1">
+    <header className={oculto ? 'sr-only' : 'mb-2 flex min-h-12 items-center gap-1'}>
       {voltar && (
         <Link to={voltar.para} aria-label={voltar.rotulo} className={`-ml-3 ${BOTAO_DE_ICONE}`}>
           <Icone nome="esquerda" />

@@ -31,7 +31,7 @@ Uma nova versão é baixada em segundo plano quando o app abre com internet e pa
 
 ## Backup
 
-Em Ajustes, "Exportar dados" baixa um arquivo `falcatrust-AAAA-MM-DD.json` com categorias, lançamentos e recorrências. "Importar dados" confere o arquivo e, depois de uma confirmação, troca tudo o que está no aparelho pelo conteúdo dele.
+Em Ajustes, "Exportar dados" baixa um arquivo `falcatrust-AAAA-MM-DD.json` com categorias, lançamentos, recorrências e o saldo informado no mês. "Importar dados" confere o arquivo e, depois de uma confirmação, troca tudo o que está no aparelho pelo conteúdo dele.
 
 ## Publicação
 

@@ -1,13 +1,15 @@
 import * as z from 'zod/mini'
 import { erroDoNome } from './categorias'
 import { hoje } from './datas'
-import { db, type Categoria, type Lancamento, type Recorrencia } from './db'
+import { db, type AjusteDoSaldo, type Categoria, type Lancamento, type Recorrencia } from './db'
 import { gerarLancamentos } from './recorrencias'
 
 export interface Dados {
   categorias: Categoria[]
   lancamentos: Lancamento[]
   recorrencias: Recorrencia[]
+  /** Ausente quando nenhum saldo foi informado. */
+  ajusteDoSaldo?: AjusteDoSaldo
 }
 
 const APP = 'FalcaTrust'
@@ -37,6 +39,10 @@ const recorrencia = z.object({
   // O mês seguinte a dezembro de 9999 não cabe em AAAA-MM-DD e travaria a geração de todas as recorrências.
   ultimaDataGerada: data.check(z.refine((ultima) => ultima < '9999-12')),
 })
+const ajusteDoSaldo = z.object({
+  mes: z.string().check(z.regex(/^\d{4}-(0[1-9]|1[0-2])$/)),
+  valor: z.int(),
+})
 
 const formato = z
   .object({
@@ -46,6 +52,8 @@ const formato = z
     categorias: z.array(categoria).check(z.refine(idsUnicos), z.refine(nomesUnicos)),
     lancamentos: z.array(lancamento).check(z.refine(idsUnicos)),
     recorrencias: z.array(recorrencia).check(z.refine(idsUnicos)),
+    // Opcional porque os primeiros backups não tinham saldo.
+    ajusteDoSaldo: z.optional(ajusteDoSaldo),
   })
   .check(z.refine(categoriasExistem))
 
@@ -64,8 +72,8 @@ export function lerArquivo(conteudo: string): { dados: Dados } | { erro: string 
   const resultado = z.safeParse(formato, json)
   if (!resultado.success) return { erro: NAO_E_BACKUP }
 
-  const { categorias, lancamentos, recorrencias } = resultado.data
-  return { dados: { categorias, lancamentos, recorrencias } }
+  const { categorias, lancamentos, recorrencias, ajusteDoSaldo } = resultado.data
+  return { dados: { categorias, lancamentos, recorrencias, ajusteDoSaldo } }
 }
 
 /** Baixa um arquivo com todos os dados. */
@@ -76,14 +84,16 @@ export async function exportarDados(): Promise<void> {
 }
 
 /** Apaga tudo o que está no aparelho e grava os dados no lugar. Se falhar, nada muda. */
-export async function importarDados({ categorias, lancamentos, recorrencias }: Dados): Promise<void> {
-  await db.transaction('rw', db.categorias, db.lancamentos, db.recorrencias, async () => {
+export async function importarDados({ categorias, lancamentos, recorrencias, ajusteDoSaldo }: Dados): Promise<void> {
+  await db.transaction('rw', db.categorias, db.lancamentos, db.recorrencias, db.ajusteDoSaldo, async () => {
     await db.categorias.clear()
     await db.lancamentos.clear()
     await db.recorrencias.clear()
+    await db.ajusteDoSaldo.clear()
     await db.categorias.bulkAdd(categorias)
     await db.lancamentos.bulkAdd(lancamentos)
     await db.recorrencias.bulkAdd(recorrencias)
+    if (ajusteDoSaldo) await db.ajusteDoSaldo.add(ajusteDoSaldo)
   })
   // Os dados já entraram. Se falhar, a geração roda de novo quando o app for aberto.
   await gerarLancamentos().catch(reportError)
@@ -112,10 +122,11 @@ function categoriasExistem({ categorias, lancamentos, recorrencias }: Dados): bo
 
 /** Lê em uma só transação, para o arquivo não misturar o antes e o depois de uma gravação. */
 function listarTudo(): Promise<Dados> {
-  return db.transaction('r', db.categorias, db.lancamentos, db.recorrencias, async () => ({
+  return db.transaction('r', db.categorias, db.lancamentos, db.recorrencias, db.ajusteDoSaldo, async () => ({
     categorias: await db.categorias.toArray(),
     lancamentos: await db.lancamentos.toArray(),
     recorrencias: await db.recorrencias.toArray(),
+    ajusteDoSaldo: await db.ajusteDoSaldo.toCollection().first(),
   }))
 }
 

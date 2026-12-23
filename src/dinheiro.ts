@@ -9,6 +9,11 @@ export function formatarReais(centavos: number): string {
   return reais.format(centavos / 100)
 }
 
+/** Com sinal de menos quando a conta está no vermelho. */
+export function formatarSaldo(centavos: number): string {
+  return (centavos < 0 ? '−' : '') + formatarReais(Math.abs(centavos))
+}
+
 /** Converte um texto como "1.234,56" em centavos, ou null se for inválido. */
 export function lerReais(texto: string): number | null {
   const partes = FORMATO_REAIS.exec(texto.trim())
