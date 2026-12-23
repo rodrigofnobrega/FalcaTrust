@@ -11,6 +11,7 @@ const TRACOS = {
   historico: 'M4 6h16M4 12h16M4 18h10',
   lapis: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',
   mais: 'M12 5v14M5 12h14',
+  repetir: 'M4 11a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 13a8 8 0 0 1-14 4l-2-2M4 20v-5h5',
   resumo: 'M5 20v-9M12 20V4M19 20v-6',
   saida: 'M7 17L17 7M9 7h8v8',
 }
