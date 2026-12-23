@@ -4,6 +4,7 @@ import { Item, LINHA } from '../componentes/Item'
 import { db } from '../db'
 import { plural } from '../plural'
 import { useConsulta } from '../useConsulta'
+import { Backup } from './Backup'
 
 const contarCategorias = () => db.categorias.count()
 const contarRecorrencias = () => db.recorrencias.count()
@@ -30,6 +31,7 @@ export function Ajustes() {
           icone="direita"
         />
       </Link>
+      <Backup />
     </>
   )
 }
