@@ -4,6 +4,7 @@ import { Cabecalho } from '../componentes/Cabecalho'
 import { Calendario } from '../componentes/Calendario'
 import { EstadoVazio } from '../componentes/EstadoVazio'
 import { Icone } from '../componentes/Icone'
+import { MensagemDeErro } from '../componentes/MensagemDeErro'
 import { Segmentado } from '../componentes/Segmentado'
 import { TotaisDoPeriodo } from '../componentes/TotaisDoPeriodo'
 import { hoje } from '../datas'
@@ -11,7 +12,8 @@ import { andarPeriodo, listarLancamentosDoPeriodo, nomeDoPeriodo, periodoDe, tot
 import { useConsulta } from '../useConsulta'
 import { BotaoLancar } from './BotaoLancar'
 
-const Graficos = lazy(() => import('../componentes/Graficos'))
+// Sem o `catch`, o pedaço que não chega (sem rede, ou versão nova publicada) derrubaria o app inteiro.
+const Graficos = lazy(() => import('../componentes/Graficos').catch(() => ({ default: GraficosIndisponiveis })))
 
 const RECORTES: { valor: Recorte; texto: string }[] = [
   { valor: 'dia', texto: 'Dia' },
@@ -19,6 +21,14 @@ const RECORTES: { valor: Recorte; texto: string }[] = [
   { valor: 'mes', texto: 'Mês' },
   { valor: 'ano', texto: 'Ano' },
 ]
+
+function GraficosIndisponiveis() {
+  return (
+    <div className="mt-8">
+      <MensagemDeErro>Os gráficos fugiram antes de chegar. Recarregue a página para ir atrás deles.</MensagemDeErro>
+    </div>
+  )
+}
 
 export function Resumo() {
   const idDoSeletor = useId()
