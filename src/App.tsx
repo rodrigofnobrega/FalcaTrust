@@ -1,10 +1,13 @@
+import { useLayoutEffect } from 'react'
 import { Navigate, NavLink, Route, Routes } from 'react-router'
 import { Icone, type NomeDoIcone } from './componentes/Icone'
+import { gerarLancamentos } from './recorrencias'
 import { Ajustes } from './telas/Ajustes'
 import { Categorias } from './telas/Categorias'
 import { Historico } from './telas/Historico'
 import { Recorrencias } from './telas/Recorrencias'
 import { Resumo } from './telas/Resumo'
+import { useHoje } from './useHoje'
 
 const abas: { para: string; texto: string; icone: NomeDoIcone }[] = [
   { para: '/', texto: 'Resumo', icone: 'resumo' },
@@ -13,6 +16,16 @@ const abas: { para: string; texto: string; icone: NomeDoIcone }[] = [
 ]
 
 export function App() {
+  const dataDeHoje = useHoje()
+
+  // Roda antes das consultas das telas, para o saldo do novo dia já aparecer com as recorrências dele.
+  useLayoutEffect(() => {
+    gerarSeVisivel()
+    // Instalado, o app pode ficar dias aberto em segundo plano.
+    document.addEventListener('visibilitychange', gerarSeVisivel)
+    return () => document.removeEventListener('visibilitychange', gerarSeVisivel)
+  }, [dataDeHoje])
+
   return (
     <div className="flex min-h-dvh flex-col">
       <main className="mx-auto w-full max-w-120 flex-1 px-5 pt-[calc(12px+env(safe-area-inset-top))] pb-6">
@@ -46,4 +59,8 @@ export function App() {
       </nav>
     </div>
   )
+}
+
+function gerarSeVisivel() {
+  if (document.visibilityState === 'visible') gerarLancamentos().catch(reportError)
 }
