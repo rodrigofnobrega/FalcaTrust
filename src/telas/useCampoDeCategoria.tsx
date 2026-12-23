@@ -3,8 +3,8 @@ import { comANova } from '../categorias'
 import { Botao } from '../componentes/Botao'
 import { Campo } from '../componentes/Campo'
 import { Icone } from '../componentes/Icone'
-import { Select } from '../componentes/Select'
 import type { Categoria, Tipo } from '../db'
+import { BotaoDeCategoria, FolhaDeEscolha } from './EscolhaDeCategoria'
 import { FolhaDeCategoria } from './FolhaDeCategoria'
 
 interface Props {
@@ -17,17 +17,22 @@ interface Props {
 }
 
 /**
- * Campo Categoria com a criação de uma nova. A folha vem separada porque precisa ficar fora da
- * folha do formulário: no React, o envio e o fechamento dela subiriam até ele.
+ * Campo Categoria com a escolha e a criação de uma nova. As folhas vêm separadas porque precisam ficar fora da
+ * folha do formulário: no React, o envio e o fechamento delas subiriam até ele.
  */
 export function useCampoDeCategoria({ categorias, tipo, valor, erro, aoMudar }: Props) {
   const controleAtual = useRef<HTMLElement | null>(null)
   const [criando, setCriando] = useState(false)
+  const [escolhendo, setEscolhendo] = useState(false)
   const [nova, setNova] = useState<Categoria>()
   const opcoes = comANova(categorias, nova).filter((categoria) => categoria.tipo === tipo)
 
   function guardarControle(elemento: HTMLElement | null) {
     controleAtual.current = elemento
+  }
+
+  function devolverFoco() {
+    controleAtual.current?.focus()
   }
 
   function escolherNova(categoria: Categoria) {
@@ -40,19 +45,13 @@ export function useCampoDeCategoria({ categorias, tipo, valor, erro, aoMudar }: 
       <Campo rotulo="Categoria" erro={erro}>
         {(controle) =>
           opcoes.length > 0 ? (
-            <Select
+            <BotaoDeCategoria
               {...controle}
               ref={guardarControle}
               convite="Quem levou?"
-              value={valor ?? ''}
-              onChange={(evento) => aoMudar(Number(evento.target.value))}
-            >
-              {opcoes.map(({ id, nome }) => (
-                <option key={id} value={id}>
-                  {nome}
-                </option>
-              ))}
-            </Select>
+              escolhida={opcoes.find(({ id }) => id === valor)?.nome}
+              onClick={() => setEscolhendo(true)}
+            />
           ) : (
             <button
               {...controle}
@@ -79,16 +78,31 @@ export function useCampoDeCategoria({ categorias, tipo, valor, erro, aoMudar }: 
     </div>
   )
 
-  const folha = criando && (
-    <FolhaDeCategoria
-      tipoDaNova={tipo}
-      outras={opcoes}
-      aoSalvar={escolherNova}
-      aoFechar={() => {
-        setCriando(false)
-        controleAtual.current?.focus()
-      }}
-    />
+  const folha = (
+    <>
+      {escolhendo && (
+        <FolhaDeEscolha
+          categorias={opcoes}
+          escolhida={valor}
+          aoEscolher={aoMudar}
+          aoFechar={() => {
+            setEscolhendo(false)
+            devolverFoco()
+          }}
+        />
+      )}
+      {criando && (
+        <FolhaDeCategoria
+          tipoDaNova={tipo}
+          outras={opcoes}
+          aoSalvar={escolherNova}
+          aoFechar={() => {
+            setCriando(false)
+            devolverFoco()
+          }}
+        />
+      )}
+    </>
   )
 
   return { campo, folha }
