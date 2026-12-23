@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { listarCategorias } from '../categorias'
+import { Botao } from '../componentes/Botao'
 import { Cabecalho } from '../componentes/Cabecalho'
 import { EstadoVazio } from '../componentes/EstadoVazio'
+import { Icone } from '../componentes/Icone'
 import { Item, LINHA } from '../componentes/Item'
 import { ValorComSinal } from '../componentes/ValorComSinal'
 import type { Recorrencia } from '../db'
@@ -12,25 +14,33 @@ import { FolhaDeRecorrencia } from './FolhaDeRecorrencia'
 export function Recorrencias() {
   const categorias = useConsulta(listarCategorias)
   const recorrencias = useConsulta(listarRecorrencias)
-  const [editada, setEditada] = useState<Recorrencia>()
+  /** Sem `recorrencia`, a folha cria uma nova. */
+  const [folha, setFolha] = useState<{ recorrencia?: Recorrencia }>()
   const nomes = new Map(categorias?.map(({ id, nome }) => [id, nome]))
 
   return (
     <>
-      <Cabecalho titulo="Recorrências" voltar={{ para: '/ajustes', rotulo: 'Voltar para Ajustes' }} />
+      <Cabecalho titulo="Recorrências" voltar={{ para: '/ajustes', rotulo: 'Voltar para Ajustes' }}>
+        <Botao variante="texto" onClick={() => setFolha({})}>
+          <Icone nome="mais" tamanho={20} />
+          Nova
+        </Botao>
+      </Cabecalho>
 
       {recorrencias?.length === 0 && (
         <EstadoVazio
           icone="repetir"
           titulo="Nada se repete por aqui"
-          texto='Aluguel, salário, aquela assinatura esquecida: ligue "Repetir todo mês" ao lançar.'
-        />
+          texto='Aluguel, salário, aquela assinatura esquecida: cadastre aqui ou ligue "Repetir todo mês" ao lançar.'
+        >
+          <Botao onClick={() => setFolha({})}>Criar recorrência</Botao>
+        </EstadoVazio>
       )}
 
       {categorias && recorrencias && recorrencias.length > 0 && (
         <>
           <p className="mb-2 text-rotulo text-pretty text-apoio">
-            Para criar outra, ligue "Repetir todo mês" em um novo lançamento.
+            Toque em uma para editar ou excluir.
           </p>
           <ul>
             {recorrencias.map((recorrencia) => {
@@ -39,7 +49,7 @@ export function Recorrencias() {
               const dia = `Todo dia ${diaDoMes}`
               return (
                 <li key={id}>
-                  <button type="button" className={LINHA} onClick={() => setEditada(recorrencia)}>
+                  <button type="button" className={LINHA} onClick={() => setFolha({ recorrencia })}>
                     <Item titulo={descricao ?? categoria} detalhe={descricao ? `${dia}, ${categoria}` : dia}>
                       <ValorComSinal tipo={tipo} valor={valor} />
                     </Item>
@@ -51,12 +61,12 @@ export function Recorrencias() {
         </>
       )}
 
-      {categorias && editada && (
+      {categorias && folha && (
         <FolhaDeRecorrencia
-          key={editada.id}
-          recorrencia={editada}
+          key={folha.recorrencia?.id}
+          recorrencia={folha.recorrencia}
           categorias={categorias}
-          aoFechar={() => setEditada(undefined)}
+          aoFechar={() => setFolha(undefined)}
         />
       )}
     </>
