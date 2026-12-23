@@ -1,3 +1,4 @@
+import { getDate, parseISO } from 'date-fns'
 import { useRef, useState, type SubmitEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { Aviso } from '../componentes/Aviso'
@@ -8,37 +9,16 @@ import { CampoDeValor } from '../componentes/CampoDeValor'
 import { Confirmacao } from '../componentes/Confirmacao'
 import { Folha } from '../componentes/Folha'
 import { Icone } from '../componentes/Icone'
+import { Interruptor } from '../componentes/Interruptor'
 import { MensagemDeErro } from '../componentes/MensagemDeErro'
-import { Segmentado } from '../componentes/Segmentado'
 import { Select } from '../componentes/Select'
+import { SeletorDeTipo } from '../componentes/SeletorDeTipo'
 import { hoje } from '../datas'
-import { db, type Categoria, type Lancamento } from '../db'
+import { db, type Categoria, type Lancamento, type Tipo } from '../db'
 import { formatarReais } from '../dinheiro'
 import { rascunhoEm, salvarLancamento, type ErrosDoLancamento, type Rascunho } from '../lancamentos'
+import { avisoDeMesCurto, salvarLancamentoRecorrente } from '../recorrencias'
 import { FolhaDeCategoria } from './FolhaDeCategoria'
-
-const TIPOS = [
-  {
-    valor: 'saida' as const,
-    className: 'has-checked:text-saida',
-    texto: (
-      <>
-        <Icone nome="saida" tamanho={18} />
-        Saiu
-      </>
-    ),
-  },
-  {
-    valor: 'entrada' as const,
-    className: 'has-checked:text-entrada',
-    texto: (
-      <>
-        <Icone nome="entrada" tamanho={18} />
-        Entrou
-      </>
-    ),
-  },
-]
 
 interface Props {
   /** Ausente ao criar um novo. */
@@ -53,6 +33,7 @@ export function FolhaDeLancamento({ lancamento, categorias, aoFechar }: Props) {
   const campoCategoria = useRef<HTMLSelectElement>(null)
   const gravando = useRef(false)
   const [rascunho, setRascunho] = useState<Rascunho>(() => lancamento ?? rascunhoEm(hoje()))
+  const [repetir, setRepetir] = useState(false)
   const [erros, setErros] = useState<ErrosDoLancamento>({})
   const [falha, setFalha] = useState<string | null>(null)
   const [aviso, setAviso] = useState<{ vez: number; texto?: string }>({ vez: 0 })
@@ -71,7 +52,9 @@ export function FolhaDeLancamento({ lancamento, categorias, aoFechar }: Props) {
     setFalha(null)
 
     try {
-      const novosErros = await salvarLancamento(rascunho, lancamento?.id)
+      const novosErros = await (repetir
+        ? salvarLancamentoRecorrente(rascunho)
+        : salvarLancamento(rascunho, lancamento?.id))
       if (novosErros) mostrarErros(novosErros)
       else aoGravar()
     } catch {
@@ -92,11 +75,9 @@ export function FolhaDeLancamento({ lancamento, categorias, aoFechar }: Props) {
   }
 
   function lancarOutro() {
-    setAviso({
-      vez: aviso.vez + 1,
-      texto: rascunho.tipo === 'entrada' ? 'Dinheiro na conta. Por enquanto.' : 'Falcatrua registrada.',
-    })
+    setAviso({ vez: aviso.vez + 1, texto: mensagemDeSalvo(rascunho.tipo, repetir) })
     setRascunho(rascunhoEm(rascunho.data))
+    setRepetir(false)
     folha.current?.scrollTo(0, 0)
     campoValor.current?.focus()
   }
@@ -105,7 +86,7 @@ export function FolhaDeLancamento({ lancamento, categorias, aoFechar }: Props) {
     <>
       <Folha ref={folha} titulo={lancamento ? 'Editar lançamento' : 'Novo lançamento'} aoFechar={aoFechar}>
         <form noValidate onSubmit={salvarEFechar} className="grid gap-4">
-          <Segmentado rotulo="Tipo" opcoes={TIPOS} valor={rascunho.tipo} aoMudar={(tipo) => mudar('tipo', tipo)} />
+          <SeletorDeTipo valor={rascunho.tipo} aoMudar={(tipo) => mudar('tipo', tipo)} />
           <CampoDeValor
             ref={campoValor}
             rotulo="Valor"
@@ -161,6 +142,14 @@ export function FolhaDeLancamento({ lancamento, categorias, aoFechar }: Props) {
               />
             )}
           </Campo>
+          {!lancamento && (
+            <Interruptor
+              rotulo="Repetir todo mês"
+              dica={repetir ? descreverRepeticao(rascunho.data) : ''}
+              ligado={repetir}
+              aoMudar={setRepetir}
+            />
+          )}
           <div className="mt-2 grid gap-2">
             {falha && <MensagemDeErro>{falha}</MensagemDeErro>}
             <Botao type="submit">Salvar</Botao>
@@ -198,6 +187,16 @@ export function FolhaDeLancamento({ lancamento, categorias, aoFechar }: Props) {
       )}
     </>
   )
+}
+
+function mensagemDeSalvo(tipo: Tipo, repetir: boolean): string {
+  if (repetir) return 'Falcatrua registrada. Mês que vem tem mais.'
+  return tipo === 'entrada' ? 'Dinheiro na conta. Por enquanto.' : 'Falcatrua registrada.'
+}
+
+function descreverRepeticao(data: string): string {
+  const dia = getDate(parseISO(data))
+  return `Todo dia ${dia}, até você mandar parar em Ajustes. ${avisoDeMesCurto(dia)}`
 }
 
 interface PropsDaExclusao extends Required<Props> {

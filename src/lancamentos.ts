@@ -39,11 +39,16 @@ export function salvarLancamento(rascunho: Rascunho, id?: number): Promise<Erros
     const dados = {
       ...rascunho,
       categoriaId: rascunho.categoriaId!,
-      descricao: rascunho.descricao?.trim() || undefined,
+      descricao: limparDescricao(rascunho.descricao),
     }
     await (id === undefined ? db.lancamentos.add(dados) : db.lancamentos.put({ ...dados, id }))
     return null
   })
+}
+
+/** Sem os espaços das pontas, ou undefined se não sobrar nada. */
+export function limparDescricao(descricao?: string): string | undefined {
+  return descricao?.trim() || undefined
 }
 
 function erroDaCategoria(categorias: Categoria[]): string {

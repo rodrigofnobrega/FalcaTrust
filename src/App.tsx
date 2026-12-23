@@ -3,6 +3,7 @@ import { Icone, type NomeDoIcone } from './componentes/Icone'
 import { Ajustes } from './telas/Ajustes'
 import { Categorias } from './telas/Categorias'
 import { Historico } from './telas/Historico'
+import { Recorrencias } from './telas/Recorrencias'
 import { Resumo } from './telas/Resumo'
 
 const abas: { para: string; texto: string; icone: NomeDoIcone }[] = [
@@ -20,6 +21,7 @@ export function App() {
           <Route path="/historico" element={<Historico />} />
           <Route path="/ajustes" element={<Ajustes />} />
           <Route path="/ajustes/categorias" element={<Categorias />} />
+          <Route path="/ajustes/recorrencias" element={<Recorrencias />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
