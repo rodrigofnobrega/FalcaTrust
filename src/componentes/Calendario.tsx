@@ -1,8 +1,9 @@
-import { isSameDay, isSameMonth, isSameYear, parseISO } from 'date-fns'
+import { isSameDay, isSameMonth, isSameWeek, isSameYear, parseISO } from 'date-fns'
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { anosDaPagina, mesesDoAno, moverFoco, semanasDoMes, virarPagina, type Nivel } from '../calendario'
 import { paraIso } from '../datas'
+import type { Recorte } from '../periodo'
 import { BOTAO_DE_ICONE } from './Botao'
 import { Icone } from './Icone'
 
@@ -10,6 +11,7 @@ const DIAS_DA_SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sex
 
 const mesEAno = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' })
 const nomeDoMes = new Intl.DateTimeFormat('pt-BR', { month: 'long' })
+const diaEMes = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long' })
 const diaPorExtenso = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
 
 const NIVEIS = {
@@ -36,10 +38,15 @@ const NIVEIS = {
   },
 } as const
 
+/** Nível em que a escolha termina. */
+const NIVEL_DO_RECORTE: Record<Recorte, Nivel> = { dia: 'dias', semana: 'dias', mes: 'meses', ano: 'anos' }
+
 interface PropsDoPainel {
+  /** O que se escolhe: um dia (padrão), uma semana, um mês ou um ano. */
+  recorte?: Recorte
   /** AAAA-MM-DD. */
   valor: string
-  /** Recebe o dia escolhido como AAAA-MM-DD. */
+  /** Recebe o dia escolhido, ou um dia do período escolhido, como AAAA-MM-DD. */
   aoEscolher: (data: string) => void
 }
 
@@ -48,8 +55,8 @@ interface Props extends PropsDoPainel {
   id: string
 }
 
-/** Calendário em popover para escolher um dia. */
-export function Calendario({ id, valor, aoEscolher }: Props) {
+/** Calendário em popover para escolher um dia ou um período. */
+export function Calendario({ id, recorte, valor, aoEscolher }: Props) {
   const popover = useRef<HTMLDivElement>(null)
   // Cada abertura monta o painel de novo, para começar na data atual do campo.
   const [abertura, setAbertura] = useState(0)
@@ -72,6 +79,7 @@ export function Calendario({ id, valor, aoEscolher }: Props) {
       {abertura > 0 && (
         <Painel
           key={abertura}
+          recorte={recorte}
           valor={valor}
           aoEscolher={(data) => {
             popover.current?.hidePopover()
@@ -83,11 +91,12 @@ export function Calendario({ id, valor, aoEscolher }: Props) {
   )
 }
 
-function Painel({ valor, aoEscolher }: PropsDoPainel) {
+function Painel({ recorte = 'dia', valor, aoEscolher }: PropsDoPainel) {
   const painel = useRef<HTMLDivElement>(null)
   const [foco, setFoco] = useState(() => parseISO(valor))
-  const [nivel, setNivel] = useState<Nivel>('dias')
-  const { titulo, subir, descerPara, paginas } = NIVEIS[nivel]
+  const [nivel, setNivel] = useState<Nivel>(NIVEL_DO_RECORTE[recorte])
+  const { titulo, subir, paginas } = NIVEIS[nivel]
+  const descerPara = nivel === NIVEL_DO_RECORTE[recorte] ? null : NIVEIS[nivel].descerPara
 
   function irPara(novoFoco: Date, novoNivel: Nivel) {
     // A célula que recebe o foco precisa existir antes de ser focada.
@@ -149,7 +158,8 @@ function Painel({ valor, aoEscolher }: PropsDoPainel) {
       </div>
       {/* Altura de seis semanas, para as setas não saírem do lugar ao trocar de mês. */}
       <div onKeyDown={mover} className="h-74">
-        {nivel === 'dias' && <GradeDeDias {...grade} />}
+        {nivel === 'dias' && recorte === 'semana' && <GradeDeSemanas {...grade} />}
+        {nivel === 'dias' && recorte !== 'semana' && <GradeDeDias {...grade} />}
         {nivel === 'meses' && (
           <GradeDePeriodos
             {...grade}
@@ -177,18 +187,24 @@ interface PropsDaGrade {
   aoEscolher: (data: Date) => void
 }
 
+function DiasDaSemana() {
+  return (
+    <thead>
+      <tr>
+        {DIAS_DA_SEMANA.map((dia) => (
+          <th key={dia} scope="col" abbr={dia} className="h-8 text-[13px] font-medium text-apoio">
+            {dia[0].toUpperCase()}
+          </th>
+        ))}
+      </tr>
+    </thead>
+  )
+}
+
 function GradeDeDias({ foco, valor, aoEscolher }: PropsDaGrade) {
   return (
     <table className="w-full table-fixed">
-      <thead>
-        <tr>
-          {DIAS_DA_SEMANA.map((dia) => (
-            <th key={dia} scope="col" abbr={dia} className="h-8 text-[13px] font-medium text-apoio">
-              {dia[0].toUpperCase()}
-            </th>
-          ))}
-        </tr>
-      </thead>
+      <DiasDaSemana />
       <tbody>
         {semanasDoMes(foco).map((semana) => (
           <tr key={paraIso(semana[0])}>
@@ -212,6 +228,49 @@ function GradeDeDias({ foco, valor, aoEscolher }: PropsDaGrade) {
       </tbody>
     </table>
   )
+}
+
+/** Cada linha é um botão só, com os dias do mês vizinho que completam a semana. */
+function GradeDeSemanas({ foco, valor, aoEscolher }: PropsDaGrade) {
+  return (
+    <table className="w-full table-fixed">
+      <DiasDaSemana />
+      <tbody>
+        {semanasDoMes(foco).map((semana) => {
+          const escolhida = isSameWeek(semana[0], valor)
+          return (
+            <tr key={paraIso(semana[0])}>
+              <td colSpan={7} className="h-11 p-0">
+                <button
+                  type="button"
+                  aria-label={`Semana de ${diaEMes.format(semana[0])} a ${diaEMes.format(semana[6])}`}
+                  aria-pressed={escolhida}
+                  aria-current={isSameWeek(semana[0], new Date()) ? 'date' : undefined}
+                  tabIndex={isSameWeek(semana[0], foco) ? 0 : -1}
+                  // Um dia do mês à vista, para o seletor reabrir no mesmo mês.
+                  onClick={() => aoEscolher(semana.find((dia) => isSameMonth(dia, foco))!)}
+                  className={`grid size-full grid-cols-7 items-center rounded-interno transition-colors duration-(--tempo-toque) ease-troca ${escolhida ? 'bg-primaria font-bold text-white' : 'hover:bg-superficie'}`}
+                >
+                  {semana.map((dia) => (
+                    <span key={paraIso(dia)} className={corDoDiaNaSemana(dia, foco, escolhida)}>
+                      {dia.getDate()}
+                    </span>
+                  ))}
+                </button>
+              </td>
+            </tr>
+          )
+        })}
+      </tbody>
+    </table>
+  )
+}
+
+function corDoDiaNaSemana(dia: Date, foco: Date, escolhida: boolean): string {
+  const hoje = isSameDay(dia, new Date()) ? 'underline underline-offset-4' : ''
+  if (escolhida) return hoje
+  if (hoje) return `${hoje} font-bold text-ativo`
+  return isSameMonth(dia, foco) ? '' : 'text-apoio'
 }
 
 interface PropsDosPeriodos extends PropsDaGrade {
