@@ -36,7 +36,8 @@ export function Dialogo({ ref, aoFechar, ...props }: PropsDoDialogo & Omit<Compo
   // Decide ao soltar, antes que o teclado recolha e o diálogo mude de lugar.
   function soltarToque({ currentTarget, clientX, clientY }: PointerEvent) {
     const retangulo = currentTarget.getBoundingClientRect()
-    fechar.current = !!inicio.current && toqueFecha(inicio.current, { clientX, clientY }, retangulo)
+    const ehFolha = currentTarget.getAttribute('role') !== 'alertdialog'
+    fechar.current = !!inicio.current && toqueFecha(inicio.current, { clientX, clientY }, retangulo, ehFolha)
   }
 
   // Fecha só no clique: fechando antes, o navegador o entregaria ao que está atrás.

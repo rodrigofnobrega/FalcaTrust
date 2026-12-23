@@ -7,23 +7,37 @@ const dentro = { clientX: 180, clientY: 400 }
 
 describe('toqueFecha', () => {
   it('fecha quando o toque começa e termina fora', () => {
-    expect(toqueFecha(fora, fora, folha)).toBe(true)
+    expect(toqueFecha(fora, fora, folha, true)).toBe(true)
   })
 
   it('não fecha quando o toque é dentro, inclusive na borda', () => {
-    expect(toqueFecha(dentro, dentro, folha)).toBe(false)
-    expect(toqueFecha({ clientX: 0, clientY: 200 }, { clientX: 360, clientY: 740 }, folha)).toBe(false)
+    expect(toqueFecha(dentro, dentro, folha, true)).toBe(false)
+    expect(toqueFecha({ clientX: 0, clientY: 200 }, { clientX: 360, clientY: 740 }, folha, true)).toBe(false)
   })
 
   it('não fecha quando o arrasto atravessa a borda', () => {
-    expect(toqueFecha(dentro, fora, folha)).toBe(false)
-    expect(toqueFecha(fora, dentro, folha)).toBe(false)
+    expect(toqueFecha(dentro, fora, folha, true)).toBe(false)
+    expect(toqueFecha(fora, dentro, folha, true)).toBe(false)
   })
 
-  it('reconhece o que está fora por qualquer lado', () => {
-    const dialogo = { left: 20, right: 340, top: 200, bottom: 500 }
-    for (const [clientX, clientY] of [[10, 300], [350, 300], [180, 190], [180, 510]]) {
-      expect(toqueFecha({ clientX, clientY }, { clientX, clientY }, dialogo)).toBe(true)
+  const caixa = { left: 20, right: 340, top: 200, bottom: 500 }
+  const aosLadosEAcima = [[10, 300], [350, 300], [180, 190]]
+  const abaixo = { clientX: 180, clientY: 510 }
+
+  it('na confirmação, fecha por qualquer lado', () => {
+    for (const [clientX, clientY] of [...aosLadosEAcima, [abaixo.clientX, abaixo.clientY]]) {
+      expect(toqueFecha({ clientX, clientY }, { clientX, clientY }, caixa, false)).toBe(true)
+    }
+  })
+
+  it('na folha, não fecha no que está pintado abaixo da caixa', () => {
+    expect(toqueFecha(abaixo, abaixo, caixa, true)).toBe(false)
+    expect(toqueFecha(abaixo, fora, caixa, true)).toBe(false)
+  })
+
+  it('na folha, continua fechando aos lados e acima', () => {
+    for (const [clientX, clientY] of aosLadosEAcima) {
+      expect(toqueFecha({ clientX, clientY }, { clientX, clientY }, caixa, true)).toBe(true)
     }
   })
 })
