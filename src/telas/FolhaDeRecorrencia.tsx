@@ -1,7 +1,9 @@
 import { getDate, parseISO } from 'date-fns'
 import { useRef, useState, type SubmitEvent } from 'react'
 import { flushSync } from 'react-dom'
+import * as z from 'zod/mini'
 import { trocarTipo } from '../categorias'
+import { AvisoDeRascunho } from '../componentes/AvisoDeRascunho'
 import { Botao } from '../componentes/Botao'
 import { Campo } from '../componentes/Campo'
 import { CampoDeValor } from '../componentes/CampoDeValor'
@@ -14,10 +16,19 @@ import { descreverData, hoje } from '../datas'
 import { db, type Categoria, type Recorrencia, type Tipo } from '../db'
 import { formatarReais } from '../dinheiro'
 import type { ErrosDoLancamento } from '../lancamentos'
+import { useRascunho, type CamposDoRascunho } from '../rascunhos'
 import { avisoDeMesCurto, primeiroLancamento, salvarRecorrencia, type RecorrenciaEmEdicao } from '../recorrencias'
 import { useCampoDeCategoria } from './useCampoDeCategoria'
 
 const DIAS = Array.from({ length: 31 }, (_, indice) => indice + 1)
+
+const CAMPOS: CamposDoRascunho<RecorrenciaEmEdicao> = {
+  tipo: z.enum(['entrada', 'saida']),
+  valor: z.int().check(z.nonnegative()),
+  categoriaId: z.nullable(z.int()),
+  diaDoMes: z.int().check(z.gte(1), z.lte(31)),
+  descricao: z.string(),
+}
 
 interface Props {
   /** Ausente ao criar uma nova. */
@@ -29,18 +40,29 @@ interface Props {
 export function FolhaDeRecorrencia({ recorrencia, categorias, aoFechar }: Props) {
   const folha = useRef<HTMLDialogElement>(null)
   const gravando = useRef(false)
-  const [rascunho, setRascunho] = useState<RecorrenciaEmEdicao>(() => recorrencia ?? novaRecorrencia(hoje()))
+  const {
+    valores: rascunho,
+    definir,
+    recuperado,
+    descartar,
+    apagar,
+  } = useRascunho(
+    `recorrencia-${recorrencia?.id ?? 'nova'}`,
+    CAMPOS,
+    () => recorrencia ?? novaRecorrencia(hoje()),
+    (escolha) => trocarTipo(escolha, escolha.tipo, categorias),
+  )
   const [erros, setErros] = useState<ErrosDoLancamento>({})
   const [falha, setFalha] = useState<string | null>(null)
   const [excluindo, setExcluindo] = useState(false)
 
   function mudar<Nome extends keyof RecorrenciaEmEdicao>(nome: Nome, valor: RecorrenciaEmEdicao[Nome]) {
-    setRascunho({ ...rascunho, [nome]: valor })
+    definir({ ...rascunho, [nome]: valor })
     setErros({ ...erros, [nome]: undefined })
   }
 
   function mudarTipo(tipo: Tipo) {
-    setRascunho(trocarTipo(rascunho, tipo, categorias))
+    definir(trocarTipo(rascunho, tipo, categorias))
     setErros({ ...erros, categoriaId: undefined })
   }
 
@@ -61,7 +83,10 @@ export function FolhaDeRecorrencia({ recorrencia, categorias, aoFechar }: Props)
 
     try {
       const novosErros = await salvarRecorrencia(rascunho)
-      if (!novosErros) return folha.current.close()
+      if (!novosErros) {
+        apagar()
+        return folha.current.close()
+      }
 
       flushSync(() => setErros(novosErros))
       folha.current?.querySelector<HTMLElement>('[aria-invalid]')?.focus()
@@ -72,10 +97,17 @@ export function FolhaDeRecorrencia({ recorrencia, categorias, aoFechar }: Props)
     }
   }
 
+  function descartarRascunho() {
+    descartar()
+    setErros({})
+    setFalha(null)
+  }
+
   return (
     <>
       <Folha ref={folha} titulo={recorrencia ? 'Editar recorrência' : 'Nova recorrência'} aoFechar={aoFechar}>
         <form noValidate onSubmit={salvar} className="grid gap-4">
+          {recuperado && <AvisoDeRascunho aoDescartar={descartarRascunho} />}
           <SeletorDeTipo valor={rascunho.tipo} aoMudar={mudarTipo} />
           <CampoDeValor
             rotulo="Valor"
@@ -135,7 +167,10 @@ export function FolhaDeRecorrencia({ recorrencia, categorias, aoFechar }: Props)
         <ConfirmacaoDeExclusao
           recorrencia={recorrencia}
           categorias={categorias}
-          aoExcluir={() => folha.current?.close()}
+          aoExcluir={() => {
+            apagar()
+            folha.current?.close()
+          }}
           aoFalhar={() => setFalha('O aparelho não deixou excluir. A recorrência continua aqui: tente de novo.')}
           aoFechar={() => setExcluindo(false)}
         />
