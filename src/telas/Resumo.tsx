@@ -24,8 +24,14 @@ export function Resumo() {
   /** Qualquer data dentro do período mostrado. */
   const [data, setData] = useState(hoje)
   const { inicio, fim } = periodoDe(recorte, data)
-  const consulta = useCallback(() => listarLancamentosDoPeriodo({ inicio, fim }), [inicio, fim])
-  const lancamentos = useConsulta(consulta)
+  const consulta = useCallback(
+    async () => ({ inicio, fim, lancamentos: await listarLancamentosDoPeriodo({ inicio, fim }) }),
+    [inicio, fim],
+  )
+  const resultado = useConsulta(consulta)
+  // Até a consulta nova responder, o resultado ainda é o do período anterior.
+  const doPeriodo = resultado?.inicio === inicio && resultado.fim === fim
+  const lancamentos = doPeriodo ? resultado.lancamentos : undefined
 
   function trocarRecorte(novo: Recorte) {
     setRecorte(novo)
@@ -73,7 +79,10 @@ export function Resumo() {
       </div>
       <Segmentado rotulo="Período" opcoes={RECORTES} valor={recorte} aoMudar={trocarRecorte} />
 
-      {lancamentos && <TotaisDoPeriodo {...totaisDe(lancamentos)} />}
+      {/* Invisível durante a espera, para guardar o lugar sem mostrar número nenhum. */}
+      <div className={lancamentos ? undefined : 'invisible'}>
+        <TotaisDoPeriodo {...totaisDe(lancamentos ?? [])} />
+      </div>
       {lancamentos?.length === 0 && (
         <EstadoVazio
           icone="resumo"
